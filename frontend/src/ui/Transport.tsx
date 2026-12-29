@@ -17,19 +17,20 @@ export function Transport({ engine }: { engine: AquariumEngine | null }) {
   const store = useStore();
   const { view } = useAppState();
   useSlowTick(engine);
-  const { clock, session, origin } = view;
+  const { clock, session } = view;
   const issues = store.issues();
   const following = clock.followingLive;
+  const empty = session.durationMs === 0;
 
   return (
     <section className="transport" aria-label="Playback">
       <div className="transport-row">
-        <button className="play" onClick={() => store.togglePlay()}>
+        <button className="play" disabled={empty} onClick={() => store.togglePlay()}>
           <Icon name={clock.playing ? 'pause' : 'play'} />
-          {clock.playing ? 'Pause' : 'Resume'}
+          {clock.playing ? 'Pause' : clock.live || (clock.position > 0 && !clock.atEnd) ? 'Resume' : 'Play'}
         </button>
-        {origin !== 'live' && (
-          <button className="icon-button" onClick={() => store.reset()} aria-label="Reset to start" title="Reset to start">
+        {!clock.live && (
+          <button className="icon-button" disabled={empty} onClick={() => store.reset()} aria-label="Reset to start" title="Reset to start">
             <Icon name="reset" />
           </button>
         )}
@@ -53,7 +54,9 @@ export function Transport({ engine }: { engine: AquariumEngine | null }) {
             <Icon name="prev" />
           </button>
           <span>
-            {issues.length === 0
+            {empty
+              ? 'No data yet'
+              : issues.length === 0
               ? 'No problems'
               : `${issues.length} ${issues.length === 1 ? 'problem' : 'problems'}`}
           </span>

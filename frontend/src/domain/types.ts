@@ -34,7 +34,7 @@ export type Condition =
   | 'nodata';
 
 export const CONDITION_LABEL: Record<Condition, string> = {
-  waiting: 'Waiting for first result',
+  waiting: 'Waiting',
   steady: 'Steady',
   elevated: 'Slower than usual',
   high: 'Very slow',

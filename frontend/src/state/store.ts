@@ -1,6 +1,16 @@
+import {
+  api,
+  BackendUnavailableError,
+  type MonitorState,
+  type NewTarget,
+  type SessionDetail,
+  type SessionSummary,
+} from '../api/client';
+import { LiveSocket, type LiveMessage } from '../api/liveSocket';
 import { createDemoSession, type ScenarioId } from '../domain/demo';
 import { PlaybackClock, type Speed } from '../domain/playback';
-import { findIssues, type Issue, type SessionData } from '../domain/session';
+import { findIssues, SessionData, type Issue } from '../domain/session';
+import type { Sample, Target } from '../domain/types';
 
 export type Mode = 'demo' | 'live' | 'history';
 
@@ -17,8 +27,36 @@ export interface AppState {
   view: View;
   selectedId: string | null;
   reducedMotion: boolean;
+  /** Whether the local service is reachable; `connecting` until the first answer. */
+  backend: 'connecting' | 'online' | 'offline';
+  /** Targets the user has configured, whether or not they are being measured. */
+  targets: Target[];
+  /** The session being recorded, if any. It may differ from what is in the tank. */
+  runningId: string | null;
+  busy: boolean;
+  sessions: SessionSummary[] | null;
   /** Short message for the status region; errors stay until dismissed. */
   notice: { kind: 'info' | 'error'; text: string } | null;
+}
+
+function recordedView(detail: SessionDetail): View {
+  const end = detail.endedAt === null ? 0 : detail.endedAt - detail.startedAt;
+  const session = new SessionData(
+    { id: detail.id, name: 'Recorded session', source: 'live', startedAt: detail.startedAt },
+    detail.targets,
+    detail.samples,
+    end,
+  );
+  return { origin: 'recorded', session, clock: new PlaybackClock(session.durationMs) };
+}
+
+/** The configured fish, waiting in the tank before anything is measured. */
+function idleView(targets: Target[]): View {
+  const session = new SessionData(
+    { id: 'idle', name: 'Live', source: 'live', startedAt: null },
+    targets,
+  );
+  return { origin: 'live', session, clock: new PlaybackClock(0) };
 }
 
 function demoView(id: ScenarioId): View {
@@ -46,6 +84,12 @@ export class AppStore {
   private readonly listeners = new Set<() => void>();
   private issueCache: { session: SessionData; revision: number; issues: Issue[] } | null = null;
 
+  private socket: LiveSocket | null = null;
+  /** The running session, kept up to date even while something else is shown. */
+  private live: { view: View; clockOffset: number } | null = null;
+  /** Samples that arrive while the running session is still loading. */
+  private pending: Sample[] = [];
+
   constructor() {
     this.state = {
       mode: 'demo',
@@ -53,6 +97,11 @@ export class AppStore {
       view: demoView('spike'),
       selectedId: null,
       reducedMotion: initialReducedMotion(),
+      backend: 'connecting',
+      targets: [],
+      runningId: null,
+      busy: false,
+      sessions: null,
       notice: null,
     };
   }
@@ -77,7 +126,14 @@ export class AppStore {
   setMode(mode: Mode): void {
     if (mode === this.state.mode) return;
     if (mode === 'demo') this.show(demoView(this.state.scenario), { mode });
-    else this.set({ mode });
+    else {
+      this.connect();
+      if (mode === 'live') this.show(this.live?.view ?? idleView(this.state.targets), { mode });
+      else {
+        this.set({ mode });
+        void this.loadSessions();
+      }
+    }
   }
 
   startScenario(scenario: ScenarioId): void {
@@ -96,6 +152,149 @@ export class AppStore {
   notify(notice: AppState['notice']): void {
     this.set({ notice });
   }
+
+  // Local service. Nothing here runs until Live or History is opened.
+
+  connect(): void {
+    if (this.socket) this.socket.retry();
+    else {
+      this.socket = new LiveSocket(
+        (message) => void this.receive(message),
+        (online) => {
+          this.set({ backend: online ? 'online' : 'offline' });
+          if (online) void this.loadTargets();
+          if (online && this.state.mode === 'history') void this.loadSessions();
+        },
+      );
+    }
+  }
+
+  /** Run a request, turning failures into a notice. Resolves to undefined on failure. */
+  private async attempt<T>(work: () => Promise<T>): Promise<T | undefined> {
+    this.set({ busy: true });
+    try {
+      return await work();
+    } catch (error) {
+      if (error instanceof BackendUnavailableError) this.set({ backend: 'offline' });
+      this.notify({ kind: 'error', text: error instanceof Error ? error.message : String(error) });
+      return undefined;
+    } finally {
+      this.set({ busy: false });
+    }
+  }
+
+  private async loadTargets(): Promise<void> {
+    const targets = await this.attempt(api.targets);
+    if (targets) this.setTargets(targets);
+  }
+
+  private setTargets(targets: Target[]): void {
+    const idle = this.state.mode === 'live' && !this.live && this.state.view.origin === 'live';
+    if (idle) this.show(idleView(targets), { targets });
+    else this.set({ targets });
+  }
+
+  /** Resolves to true when the target was stored. */
+  async addTarget(target: NewTarget): Promise<boolean> {
+    const added = await this.attempt(() => api.addTarget(target));
+    if (!added) return false;
+    this.setTargets([...this.state.targets, added]);
+    // Show the new fish even if a finished session was still in the tank.
+    if (!this.live) this.show(idleView(this.state.targets), { notice: null });
+    return true;
+  }
+
+  async removeTarget(id: string): Promise<void> {
+    const done = await this.attempt(async () => {
+      await api.deleteTarget(id);
+      return true;
+    });
+    if (done) this.setTargets(this.state.targets.filter((t) => t.id !== id));
+  }
+
+  async startMonitoring(targetIds: string[]): Promise<void> {
+    // The tank switches when the state message arrives, for every open tab alike.
+    const started = await this.attempt(() => api.start(targetIds));
+    if (started) this.notify(null);
+  }
+
+  async stopMonitoring(): Promise<void> {
+    await this.attempt(api.stop);
+  }
+
+  async loadSessions(): Promise<void> {
+    const sessions = await this.attempt(api.sessions);
+    if (sessions) this.set({ sessions });
+  }
+
+  async openSession(id: string): Promise<void> {
+    const detail = await this.attempt(() => api.session(id));
+    if (!detail) return;
+    const view = recordedView(detail);
+    view.clock.play();
+    this.show(view, { notice: null });
+  }
+
+  async deleteSession(id: string): Promise<void> {
+    const done = await this.attempt(async () => {
+      await api.deleteSession(id);
+      return true;
+    });
+    if (done) await this.loadSessions();
+  }
+
+  private async receive(message: LiveMessage): Promise<void> {
+    if (message.type === 'sample') {
+      if (this.live?.view.session.meta.id === message.sessionId) {
+        this.live.view.session.append(message.sample);
+      } else {
+        this.pending.push(message.sample);
+      }
+      return;
+    }
+    if (message.sessionId === null) this.finishLive();
+    else await this.beginLive(message.sessionId, message);
+  }
+
+  /** Also runs after a reconnect, which reloads whatever was missed. */
+  private async beginLive(id: string, state: MonitorState): Promise<void> {
+    this.pending = [];
+    this.live = null;
+    const clockOffset = state.serverTime - Date.now();
+    this.set({ runningId: id });
+    const detail = await this.attempt(() => api.session(id));
+    if (!detail || this.state.runningId !== id) return;
+    const { session } = recordedView(detail);
+    for (const sample of this.pending) session.append(sample);
+    this.pending = [];
+    session.extendTo(Date.now() + clockOffset - detail.startedAt);
+    const clock = new PlaybackClock(session.durationMs, { live: true });
+    this.live = { view: { origin: 'live', session, clock }, clockOffset };
+    if (this.state.mode === 'live') this.show(this.live.view);
+  }
+
+  private finishLive(): void {
+    const finished = this.live?.view;
+    this.live = null;
+    this.pending = [];
+    this.set({ runningId: null });
+    if (this.state.mode === 'history') void this.loadSessions();
+    if (!finished || this.state.view !== finished) return;
+    const clock = new PlaybackClock(finished.session.durationMs);
+    clock.seek(clock.duration);
+    this.show(
+      { origin: 'recorded', session: finished.session, clock },
+      { notice: { kind: 'info', text: 'Monitoring stopped. The session is saved in History.' } },
+    );
+  }
+
+  /** Move the live edge forward. Called once per animation frame. */
+  readonly advanceLive = (): void => {
+    if (!this.live) return;
+    const { view, clockOffset } = this.live;
+    view.session.extendTo(Date.now() + clockOffset - view.session.meta.startedAt!);
+    view.clock.duration = view.session.durationMs;
+  };
 
   // Transport. The clock is mutable, so publish a new state object after each change.
 

@@ -1,9 +1,12 @@
 import { useEffect, useState } from 'react';
 import type { AquariumEngine } from '../aquarium/engine';
-import { AppStore } from '../state/store';
+import { AppStore, type Mode } from '../state/store';
 import { AquariumCanvas } from './AquariumCanvas';
 import { DemoPanel } from './DemoPanel';
+import { HistoryPanel } from './HistoryPanel';
 import { StoreContext, useAppState, useStore } from './hooks';
+import { LivePanel } from './LivePanel';
+import { Notice } from './Notice';
 import { TargetPanel } from './TargetPanel';
 import { Transport } from './Transport';
 
@@ -18,7 +21,7 @@ export function App() {
 
 function Shell() {
   const store = useStore();
-  const { selectedId, reducedMotion } = useAppState();
+  const { mode, view, selectedId, reducedMotion } = useAppState();
   const [engine, setEngine] = useState<AquariumEngine | null>(null);
 
   useEffect(() => {
@@ -44,23 +47,40 @@ function Shell() {
           <Transport engine={engine} />
         </div>
         <aside aria-label="Details">
-          {!selectedId && <DemoPanel />}
-          <TargetPanel engine={engine} />
+          <Notice />
+          {!selectedId && mode === 'demo' && <DemoPanel />}
+          {!selectedId && mode === 'live' && <LivePanel />}
+          {!selectedId && mode === 'history' && <HistoryPanel />}
+          {(selectedId || view.session.durationMs > 0) && <TargetPanel engine={engine} />}
         </aside>
       </main>
     </div>
   );
 }
 
+const MODES: [Mode, string][] = [
+  ['demo', 'Demo'],
+  ['live', 'Live'],
+  ['history', 'History'],
+];
+
 function Header() {
   const store = useStore();
-  const { reducedMotion } = useAppState();
+  const { mode, reducedMotion, runningId } = useAppState();
   return (
     <header>
       <h1>
         <img src="/favicon.svg" alt="" width="30" height="30" />
         Latency Aquarium
       </h1>
+      <nav className="modes" aria-label="Mode">
+        {MODES.map(([id, label]) => (
+          <button key={id} aria-pressed={mode === id} onClick={() => store.setMode(id)}>
+            {label}
+            {id === 'live' && runningId && <span className="recording" title="Measuring now" />}
+          </button>
+        ))}
+      </nav>
       <div className="header-tools">
         <label className="switch">
           <input

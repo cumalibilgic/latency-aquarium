@@ -39,6 +39,7 @@ export function AquariumCanvas({ engine, onEngine }: Props) {
   }, [onEngine]);
 
   useEffect(() => engine?.setSession(view.session, view.clock), [engine, view]);
+  useEffect(() => engine?.onFrame(store.advanceLive), [engine, store]);
   useEffect(() => engine?.setReducedMotion(reducedMotion), [engine, reducedMotion]);
   useEffect(() => engine?.setSelected(selectedId), [engine, selectedId]);
 
@@ -48,7 +49,8 @@ export function AquariumCanvas({ engine, onEngine }: Props) {
   };
 
   const [badge, detail] = BADGE[view.origin];
-  const replayingLive = view.origin === 'live' && !view.clock.followingLive;
+  const idle = view.origin === 'live' && !view.clock.live;
+  const replayingLive = view.clock.live && !view.clock.followingLive;
   return (
     <div className="tank">
       <canvas
@@ -67,8 +69,17 @@ export function AquariumCanvas({ engine, onEngine }: Props) {
       {failure && <p className="tank-failure">{failure}. The target list still works.</p>}
       <div className="tank-badge" data-origin={view.origin}>
         <strong>{replayingLive ? 'Looking back' : badge}</strong>
-        <span>{replayingLive ? 'Measuring continues in the background' : detail}</span>
+        <span>
+          {idle
+            ? 'Nothing is being measured yet'
+            : replayingLive
+              ? 'Measuring continues in the background'
+              : detail}
+        </span>
       </div>
+      {view.session.targets.length === 0 && (
+        <p className="tank-empty">Add a target to put the first fish in the tank.</p>
+      )}
       {view.origin === 'demo' && <Caption engine={engine} scenario={scenario} />}
     </div>
   );
