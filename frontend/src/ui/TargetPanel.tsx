@@ -17,6 +17,8 @@ export function TargetPanel({ engine }: { engine: AquariumView | null }) {
   return selected ? <TargetDetails series={selected} /> : <TargetList />;
 }
 
+const percent = (share: number) => `${(share * 100).toFixed(share > 0 && share < 0.1 ? 1 : 0)}%`;
+
 function TargetList() {
   const store = useStore();
   const { session, clock } = useAppState().view;
@@ -26,9 +28,10 @@ function TargetList() {
       <ul>
         {session.series.map((series) => {
           const { condition, sample } = series.stateAt(clock.position, session.durationMs);
+          const { meanMs, failureRate } = series.summaryAt(series.indexAt(clock.position));
           return (
             <li key={series.target.id}>
-              <button onClick={() => store.select(series.target.id)}>
+              <button onClick={() => store.select(series.target.id)} data-condition={condition}>
                 <ConditionGlyph condition={condition} />
                 <span className="target-name">{series.target.name}</span>
                 <span className="target-value">
@@ -39,6 +42,12 @@ function TargetList() {
                     ? STATUS_LABEL[sample.status]
                     : CONDITION_LABEL[condition]}
                 </span>
+                {failureRate !== null && (
+                  <span className="target-summary">
+                    {meanMs !== null && `avg ${formatMs(meanMs)}`}
+                    {failureRate > 0 && `${meanMs !== null ? ', ' : ''}${percent(failureRate)} failed`}
+                  </span>
+                )}
               </button>
             </li>
           );
@@ -81,6 +90,10 @@ function TargetDetails({ series }: { series: TargetSeries }) {
       <Sparkline series={series} last={last} />
       <dl>
         <div>
+          <dt>Average</dt>
+          <dd>{ms(series.summaryAt(last).meanMs)}</dd>
+        </div>
+        <div>
           <dt>Usual</dt>
           <dd>{ms(state.baseline)}</dd>
         </div>
@@ -92,11 +105,11 @@ function TargetDetails({ series }: { series: TargetSeries }) {
           <dt>95th percentile</dt>
           <dd>{ms(stats.p95Ms)}</dd>
         </div>
-        <div>
+        <div className="wide-cell">
           <dt>Failed attempts</dt>
           <dd>
             {stats.failures} of {stats.attempts}
-            {stats.failureRate !== null && ` (${(stats.failureRate * 100).toFixed(stats.failures ? 1 : 0)}%)`}
+            {stats.failureRate !== null && ` (${percent(stats.failureRate)})`}
           </dd>
         </div>
       </dl>

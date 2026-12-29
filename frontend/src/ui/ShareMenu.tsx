@@ -3,14 +3,11 @@ import type { AquariumView } from '../aquarium/view';
 import { capturePng, CLIP_SECONDS, clipMimeType, download, recordClip } from '../share/capture';
 import { toSessionFile } from '../share/sessionFile';
 import { useAppState, useStore } from './hooks';
-import { Icon } from './icons';
+import { Popover } from './Popover';
 
 export function ShareMenu({ engine }: { engine: AquariumView | null }) {
   const store = useStore();
   const { view } = useAppState();
-  const root = useRef<HTMLDivElement>(null);
-  const trigger = useRef<HTMLButtonElement>(null);
-  const [open, setOpen] = useState(false);
   const [hideNames, setHideNames] = useState(true);
   const [recording, setRecording] = useState<AbortController | null>(null);
 
@@ -24,15 +21,6 @@ export function ShareMenu({ engine }: { engine: AquariumView | null }) {
   };
   const fileName = (extension: string) =>
     `latency-aquarium-${simulated ? 'demo' : 'session'}-${new Date().toISOString().slice(0, 10)}.${extension}`;
-
-  useEffect(() => {
-    if (!open) return;
-    const onPointer = (e: PointerEvent) => {
-      if (!root.current?.contains(e.target as Node)) setOpen(false);
-    };
-    window.addEventListener('pointerdown', onPointer);
-    return () => window.removeEventListener('pointerdown', onPointer);
-  }, [open]);
 
   // A clip must not mix sessions: its label and privacy choice belong to one of them.
   useEffect(() => () => recording?.abort(), [view, recording]);
@@ -70,63 +58,46 @@ export function ShareMenu({ engine }: { engine: AquariumView | null }) {
 
   const empty = session.sampleCount === 0;
   return (
-    <div
-      className="share"
-      ref={root}
-      onKeyDown={(e) => {
-        if (e.key !== 'Escape' || !open) return;
-        e.stopPropagation();
-        setOpen(false);
-        trigger.current?.focus();
-      }}
-    >
-      <button ref={trigger} className="secondary" aria-expanded={open} onClick={() => setOpen(!open)}>
-        <Icon name="share" />
-        {recording ? 'Recording…' : 'Share'}
+    <Popover icon="share" label={recording ? 'Recording…' : 'Share'} className="share">
+      <label className="switch">
+        <span>Hide names and addresses</span>
+        <input
+          type="checkbox"
+          role="switch"
+          checked={anonymize}
+          disabled={origin === 'demo' || !!recording}
+          onChange={(e) => setHideNames(e.target.checked)}
+        />
+      </label>
+      <p>
+        {origin === 'demo'
+          ? 'Demo names are invented, so there is nothing to hide.'
+          : anonymize
+            ? 'Shared as Target 1, Target 2 and so on. Ports and times stay visible.'
+            : 'Names and addresses will be readable by anyone who gets the file.'}
+      </p>
+      <button className="secondary" disabled={!engine || !!recording} onClick={() => void savePicture()}>
+        Save picture (PNG)
       </button>
-      {open && (
-        <div className="share-menu">
-          <label className="switch">
-            <input
-              type="checkbox"
-              role="switch"
-              checked={anonymize}
-              disabled={origin === 'demo' || !!recording}
-              onChange={(e) => setHideNames(e.target.checked)}
-            />
-            Hide names and addresses
-          </label>
-          <p>
-            {origin === 'demo'
-              ? 'Demo names are invented, so there is nothing to hide.'
-              : anonymize
-                ? 'Shared as Target 1, Target 2 and so on. Ports and times stay visible.'
-                : 'Names and addresses will be readable by anyone who gets the file.'}
-          </p>
-          <button className="secondary" disabled={!engine || !!recording} onClick={() => void savePicture()}>
-            Save picture (PNG)
-          </button>
-          {recording ? (
-            <button className="secondary" onClick={() => recording.abort()}>
-              Stop without saving
-            </button>
-          ) : (
-            <button
-              className="secondary"
-              disabled={!engine || empty || clipMimeType() === null}
-              onClick={() => void saveClip()}
-            >
-              {clipMimeType() === null
-                ? 'Video is not supported here'
-                : `Record ${CLIP_SECONDS} second clip (WebM)`}
-            </button>
-          )}
-          <button className="secondary" disabled={empty} onClick={() => void saveSession()}>
-            Save session (JSON)
-          </button>
-        </div>
+      {recording ? (
+        <button className="secondary" onClick={() => recording.abort()}>
+          Stop without saving
+        </button>
+      ) : (
+        <button
+          className="secondary"
+          disabled={!engine || empty || clipMimeType() === null}
+          onClick={() => void saveClip()}
+        >
+          {clipMimeType() === null
+            ? 'Video is not supported here'
+            : `Record ${CLIP_SECONDS} second clip (WebM)`}
+        </button>
       )}
-    </div>
+      <button className="secondary" disabled={empty} onClick={() => void saveSession()}>
+        Save session (JSON)
+      </button>
+    </Popover>
   );
 }
 

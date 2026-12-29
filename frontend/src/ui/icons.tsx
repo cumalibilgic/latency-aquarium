@@ -12,9 +12,18 @@ const PATHS = {
   share: <path d="M12 15V4m0 0L8 8m4-4 4 4M5 13v6h14v-6" />,
   trash: <path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13" />,
   back: <path d="M15 5l-7 7 7 7" />,
+  sliders: <path d="M4 8h9M19 8h1M4 16h1M11 16h9M16 5.500v5M8 13.500v5" />,
+  focus: <path d="M4 8.500V4h4.500M15.500 4H20v4.500M20 15.500V20h-4.500M8.500 20H4v-4.500M12 9.500a2.500 2.500 0 1 1 0 5 2.500 2.500 0 0 1 0-5z" />,
+  plus: <path d="M12 5.500v13M5.500 12h13" />,
+  minus: <path d="M5.500 12h13" />,
+  home: <path d="M4.500 11 12 4.800l7.500 6.200M7 9.500V19h10V9.500" />,
+  cinema: <path d="M3.500 6h17v12h-17zM3.500 9.500h17M3.500 14.500h17" />,
+  fullscreen: <path d="M14 4.500h5.500V10M19.500 4.500 13.500 10.500M10 19.500H4.500V14M4.500 19.500l6-6" />,
 } satisfies Record<string, ReactNode>;
 
-export function Icon({ name }: { name: keyof typeof PATHS }) {
+export type IconName = keyof typeof PATHS;
+
+export function Icon({ name }: { name: IconName }) {
   return (
     <svg className="icon" viewBox="0 0 24 24" aria-hidden="true">
       {PATHS[name]}
