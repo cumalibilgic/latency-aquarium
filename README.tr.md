@@ -11,6 +11,9 @@
 kurulamadığında kumun yakınında grileşip soluklaşır. Hedef düzeldiğinde hızla yukarı çıkar. Her
 oturum kaydedilir; zaman çizelgesini geri çekip dün geceki kesintiyi yeniden izleyebilirsiniz.
 
+**[Çevrimiçi demoyu deneyin](https://cumalibilgic.github.io/latency-aquarium/)**. Tarayıcınızda, benzetilmiş verilerle çalışır. Canlı ölçüm
+için uygulamayı bilgisayarınıza kurmanız gerekir.
+
 ![Network Recovery demosu: altı balık kesintide soluklaşıyor ve tek tek toparlanıyor](docs/media/demo.gif)
 
 *Görüntü uygulamanın kendisinden: yerleşik Network Recovery demosu, 4x hızda.*

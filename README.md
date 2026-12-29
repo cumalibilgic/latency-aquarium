@@ -11,6 +11,9 @@ Every target you watch is a fish. When connections slow down, its fish tires and
 fail, it fades to grey near the sand. When the target recovers, the fish darts back up. Every
 session is recorded, so you can drag the timeline back and watch last night's outage happen again.
 
+**[Try the online demo](https://cumalibilgic.github.io/latency-aquarium/)**. It runs in your browser with simulated data. Live monitoring
+needs the app on your own computer.
+
 ![Network Recovery demo: six fish fade during an outage and recover one by one](docs/media/demo.gif)
 
 *The app itself, playing its built-in Network Recovery demo at 4x speed.*

@@ -16,4 +16,5 @@ This project follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) an
 - Validated import of session files
 - Reduced motion, keyboard control and text status for every target
 - List of problems as text, and N and P shortcuts to move between them
+- Online demo on GitHub Pages
 - PowerShell scripts for setup, start, development and checks
