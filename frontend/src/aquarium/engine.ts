@@ -6,7 +6,7 @@ import { clamp } from './math';
 import { drawCaption, drawLabel, labelText } from './overlay';
 import { Scene } from './scene';
 import { separation } from './spacing';
-import type { AquariumView, CaptureSurface, ExportOverlay } from './view';
+import type { AquariumView2D, CaptureSurface, ExportOverlay } from './view';
 
 const REDUCED_MOTION_REDRAW_MS = 500;
 const SLOW_FRAME_MS = 26;
@@ -15,7 +15,7 @@ const LABEL_REACH = 165;
 const LABEL_HEIGHT = 36;
 
 /** The Canvas 2D renderer. Works everywhere, including where WebGL does not. */
-export class AquariumEngine implements AquariumView {
+export class AquariumEngine implements AquariumView2D {
   readonly kind = '2d';
   private readonly ctx: CanvasRenderingContext2D;
   private readonly scene = new Scene();

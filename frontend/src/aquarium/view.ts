@@ -22,7 +22,7 @@ export interface CaptureSurface {
  * canvas and animation loop; React hands over a session and a clock and never
  * takes part in drawing a frame.
  */
-export interface AquariumView {
+interface CommonView {
   readonly kind: RendererKind;
   readonly canvas: HTMLCanvasElement;
   /** Called after the clock moved, once per animation frame. */
@@ -37,6 +37,10 @@ export interface AquariumView {
   snapshot(overlay: ExportOverlay): HTMLCanvasElement;
   startCapture(overlay: ExportOverlay): CaptureSurface;
   dispose(): void;
+}
+
+export interface AquariumView2D extends CommonView {
+  readonly kind: '2d';
 }
 
 /** Room taken by panels that float above the scene, in CSS pixels. */
@@ -65,7 +69,7 @@ export interface SceneOptions {
   cameraDrift: boolean;
 }
 
-export interface AquariumView3D extends AquariumView {
+export interface AquariumView3D extends CommonView {
   readonly kind: '3d';
   readonly quality: Quality;
   /** Called after each drawn frame with fresh label positions. */
@@ -78,3 +82,5 @@ export interface AquariumView3D extends AquariumView {
   zoom(factor: number): void;
   resetCamera(): void;
 }
+
+export type AquariumView = AquariumView2D | AquariumView3D;
