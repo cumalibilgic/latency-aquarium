@@ -46,6 +46,7 @@ test('opens a session file and shares it without names by default', async ({ pag
   expect(JSON.parse(text)).toMatchObject({ source: 'live', anonymized: true });
 
   const png = await save(page, /PNG/);
+  await test.info().attach('anonymized.png', { body: png.data, contentType: 'image/png' });
   expect(png.data.subarray(1, 4).toString()).toBe('PNG');
   expect(png.data.length).toBeGreaterThan(50_000);
 });

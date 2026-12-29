@@ -35,6 +35,12 @@ test('pause, seek, resume and reset', async ({ page }) => {
   // The database is slow in the middle of the default scenario.
   await page.getByRole('button', { name: 'Next problem' }).click();
   await slider.focus();
+  await page.keyboard.press('End');
+  await expect.poll(() => position(page)).toBe(90_000);
+  await page.keyboard.press('Home');
+  await expect.poll(() => position(page)).toBe(0);
+  await page.getByRole('button', { name: 'Next problem' }).click();
+  await slider.focus();
   await page.keyboard.press('Shift+ArrowRight');
   await page.keyboard.press('Shift+ArrowRight');
   await expect(page.getByRole('button', { name: /^Database.*Very slow/ })).toBeVisible();
