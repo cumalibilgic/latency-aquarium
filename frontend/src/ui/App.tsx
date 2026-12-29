@@ -67,7 +67,7 @@ const MODES: [Mode, string][] = [
 
 function Header({ engine }: { engine: AquariumEngine | null }) {
   const store = useStore();
-  const { mode, reducedMotion, runningId } = useAppState();
+  const { mode, reducedMotion, motionFromSystem, runningId } = useAppState();
   return (
     <header>
       <h1>
@@ -90,7 +90,7 @@ function Header({ engine }: { engine: AquariumEngine | null }) {
             checked={reducedMotion}
             onChange={(e) => store.setReducedMotion(e.target.checked)}
           />
-          Reduce motion
+          Reduce motion{reducedMotion && motionFromSystem && ' (system setting)'}
         </label>
         <ShareMenu engine={engine} />
       </div>

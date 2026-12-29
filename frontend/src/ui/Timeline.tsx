@@ -16,6 +16,7 @@ const HEIGHT: Record<Condition, number> = {
   nodata: 1,
 };
 const MAX_NAMED_LANES = 8;
+const MAX_BAR_PX = 14;
 
 function drawLanes(canvas: HTMLCanvasElement, session: SessionData): void {
   const { clientWidth: w, clientHeight: h } = canvas;
@@ -28,12 +29,14 @@ function drawLanes(canvas: HTMLCanvasElement, session: SessionData): void {
   ctx.scale(dpr, dpr);
 
   const lane = h / session.series.length;
-  const barMax = Math.max(2, lane - Math.min(4, lane * 0.3));
+  const barMax = Math.min(MAX_BAR_PX, Math.max(2, lane - Math.min(4, lane * 0.3)));
+  // With few targets the lanes are tall; keep the bars centred next to their names.
+  const inset = Math.max(1, (lane - barMax) / 2);
   const block = (row: number, from: number, to: number, condition: Condition) => {
     const height = Math.max(1.5, barMax * HEIGHT[condition]);
     const x = (from / end) * w;
     const width = Math.max(1, ((to - from) / end) * w);
-    const y = (row + 1) * lane - 1 - height;
+    const y = (row + 1) * lane - inset - height;
     if (condition === 'nodata') {
       ctx.save();
       ctx.beginPath();
@@ -157,7 +160,11 @@ export function Timeline({ engine }: { engine: AquariumEngine | null }) {
         {hover && duration > 0 && <LaneTooltip session={session} {...hover} />}
         <div className="ticks" aria-hidden="true">
           {ticks.map((t) => (
-            <span key={t} style={{ left: `${(t / duration) * 100}%` }}>
+            <span
+              key={t}
+              data-edge={t === 0 ? 'start' : t / duration > 0.96 ? 'end' : undefined}
+              style={{ left: `${(t / duration) * 100}%` }}
+            >
               {formatClock(t)}
             </span>
           ))}

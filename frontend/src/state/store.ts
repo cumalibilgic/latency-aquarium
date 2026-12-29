@@ -28,6 +28,8 @@ export interface AppState {
   view: View;
   selectedId: string | null;
   reducedMotion: boolean;
+  /** True until the user picks a side; then their choice wins over the system's. */
+  motionFromSystem: boolean;
   /** Whether the local service is reachable; `connecting` until the first answer. */
   backend: 'connecting' | 'online' | 'offline';
   /** Targets the user has configured, whether or not they are being measured. */
@@ -98,6 +100,7 @@ export class AppStore {
       view: demoView('spike'),
       selectedId: null,
       reducedMotion: initialReducedMotion(),
+      motionFromSystem: localStorage.getItem(MOTION_KEY) === null,
       backend: 'connecting',
       targets: [],
       runningId: null,
@@ -147,7 +150,7 @@ export class AppStore {
 
   setReducedMotion(reducedMotion: boolean): void {
     localStorage.setItem(MOTION_KEY, String(reducedMotion));
-    this.set({ reducedMotion });
+    this.set({ reducedMotion, motionFromSystem: false });
   }
 
   notify(notice: AppState['notice']): void {

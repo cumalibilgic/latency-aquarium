@@ -390,7 +390,6 @@ aside {
   line-height: 1;
   color: var(--ink-soft);
   align-items: center;
-  translate: 0 3px;
 }
 .lane-names li {
   overflow: hidden;
@@ -446,10 +445,10 @@ aside {
   position: absolute;
   translate: -50%;
 }
-.ticks span:first-child {
+.ticks [data-edge='start'] {
   translate: 0;
 }
-.ticks span:last-child:not(:first-child) {
+.ticks [data-edge='end'] {
   translate: -100%;
 }
 .lane-tooltip {
