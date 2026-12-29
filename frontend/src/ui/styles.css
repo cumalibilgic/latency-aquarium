@@ -886,3 +886,27 @@ aside {
   opacity: 0.5;
   cursor: default;
 }
+
+/* Problems */
+.problems {
+  margin: 6px -8px 0;
+}
+.problems button {
+  display: grid;
+  grid-template-columns: 14px 1fr auto;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 6px 8px;
+  border-radius: 9px;
+  text-align: left;
+  font-size: 0.93rem;
+}
+.problems button:hover,
+.problems button[aria-current] {
+  background: var(--raised);
+}
+.problem-time {
+  color: var(--ink-soft);
+  font-variant-numeric: tabular-nums;
+}

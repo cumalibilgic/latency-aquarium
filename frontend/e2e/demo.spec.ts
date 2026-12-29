@@ -86,3 +86,10 @@ test('reduced motion follows the system setting and can be overridden', async ({
   await expect(toggle).not.toBeChecked();
   await context.close();
 });
+
+test('problems are listed as text and lead to their moment', async ({ page }) => {
+  await page.getByRole('button', { name: 'Pause' }).click();
+  await page.getByRole('button', { name: /^Public API, slow/ }).click();
+  await expect.poll(() => position(page)).toBeGreaterThan(15_000);
+  await expect(page.getByRole('button', { name: /^Public API.*Slower than usual/ })).toBeVisible();
+});

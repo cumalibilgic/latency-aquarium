@@ -7,6 +7,7 @@ import { HistoryPanel } from './HistoryPanel';
 import { StoreContext, useAppState, useStore } from './hooks';
 import { LivePanel } from './LivePanel';
 import { Notice } from './Notice';
+import { ProblemList } from './ProblemList';
 import { ShareMenu } from './ShareMenu';
 import { TargetPanel } from './TargetPanel';
 import { Transport } from './Transport';
@@ -53,6 +54,7 @@ function Shell() {
           {!selectedId && mode === 'live' && <LivePanel />}
           {!selectedId && mode === 'history' && <HistoryPanel />}
           {(selectedId || view.session.durationMs > 0) && <TargetPanel engine={engine} />}
+          {!selectedId && <ProblemList engine={engine} />}
         </aside>
       </main>
     </div>
