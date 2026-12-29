@@ -31,7 +31,7 @@ test('measures a local target, survives an outage, and replays it from history',
   await expect(page.getByRole('checkbox', { name: /Local server/ })).toBeChecked();
 
   await page.getByRole('button', { name: 'Start measuring' }).click();
-  const target = page.getByRole('button', { name: /^Local server/ });
+  const target = page.locator('.targets').getByRole('button', { name: /^Local server/ });
   await expect(target).toContainText('ms');
   await expect(target).toContainText('Steady');
 
@@ -57,7 +57,7 @@ test('measures a local target, survives an outage, and replays it from history',
   await page.getByRole('button', { name: /Local server.*attempts failed/ }).click();
   await expect(page.getByText('Recorded on this computer')).toBeVisible();
   await page.getByRole('button', { name: 'Next problem' }).click();
-  await expect(target.last()).toContainText('Connection refused');
+  await expect(target).toContainText('Connection refused');
 
   await close(server);
   expect(errors).toEqual([]);

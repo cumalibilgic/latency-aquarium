@@ -35,7 +35,7 @@ test('opens a session file and shares it without names by default', async ({ pag
   await page.goto('/');
   await open(page, PRIVATE_SESSION);
   await expect(page.getByText('Opened from a file')).toBeVisible();
-  await expect(page.getByRole('button', { name: /^Secret NAS/ })).toBeVisible();
+  await expect(page.locator('.targets').getByRole('button', { name: /^Secret NAS/ })).toBeVisible();
 
   await page.getByRole('button', { name: 'Share' }).click();
   await expect(page.getByRole('switch', { name: /Hide names/ })).toBeChecked();
