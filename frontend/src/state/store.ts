@@ -9,7 +9,7 @@ import {
 import { LiveSocket, type LiveMessage } from '../api/liveSocket';
 import { createDemoSession, type ScenarioId } from '../domain/demo';
 import { PlaybackClock, type Speed } from '../domain/playback';
-import { findIssues, SessionData, type Issue } from '../domain/session';
+import { adjacentStart, findIssues, SessionData, type Issue } from '../domain/session';
 import type { Sample, Target } from '../domain/types';
 import { MAX_FILE_BYTES, parseSessionFile } from '../share/sessionFile';
 
@@ -342,13 +342,9 @@ export class AppStore {
 
   /** Jump to the start of the previous or next stretch of trouble. */
   seekIssue(direction: 1 | -1): void {
-    const { position } = this.state.view.clock;
-    const starts = this.issues().map((i) => i.from);
-    const target =
-      direction > 0
-        ? starts.find((s) => s > position + 1)
-        : // A small allowance lets repeated presses walk backwards while playing.
-          starts.findLast((s) => s < position - 1500);
+    const { position, followingLive } = this.state.view.clock;
+    const starts = this.issues().map((issue) => issue.from);
+    const target = adjacentStart(starts, position, direction, followingLive);
     if (target !== undefined) this.seek(target);
   }
 

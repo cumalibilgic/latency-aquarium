@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { classifyLatency, TargetSeries } from '../src/domain/health';
-import { findIssues, SessionData, statsUntil } from '../src/domain/session';
+import { adjacentStart, findIssues, SessionData, statsUntil } from '../src/domain/session';
 import type { Sample, SampleStatus, Target } from '../src/domain/types';
 
 const target: Target = { id: 'a', name: 'A', host: 'a.test', port: 443, intervalMs: 1000 };
@@ -98,6 +98,16 @@ describe('session analysis', () => {
     expect(findIssues(session)).toEqual([
       { targetId: 'a', kind: 'failure', from: 6000, to: 10_000 },
     ]);
+  });
+
+  test('moving between problems', () => {
+    const starts = [1000, 5000, 9000];
+    expect(adjacentStart(starts, 5000, 1, false)).toBe(9000);
+    expect(adjacentStart(starts, 9000, 1, false)).toBeUndefined();
+    // Shortly after jumping to a problem, "previous" means the one before it.
+    expect(adjacentStart(starts, 5800, -1, false)).toBe(1000);
+    // Watching live, a problem that began a moment ago is the previous one.
+    expect(adjacentStart(starts, 9400, -1, true)).toBe(9000);
   });
 
   test('statistics only cover what happened up to the position', () => {

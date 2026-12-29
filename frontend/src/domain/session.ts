@@ -115,6 +115,22 @@ export function findIssues(session: SessionData): Issue[] {
   return issues.sort((a, b) => a.from - b.from || a.to - b.to);
 }
 
+/** Playback moves on between two presses, so "previous" skips a problem just entered. */
+const REPEAT_PRESS_MS = 1500;
+
+/** The next or previous problem start in an ascending list. */
+export function adjacentStart(
+  starts: readonly number[],
+  position: number,
+  direction: 1 | -1,
+  atLiveEdge: boolean,
+): number | undefined {
+  if (direction > 0) return starts.find((s) => s > position + 1);
+  // At the live edge nothing was entered by a press: even the newest problem counts.
+  const allowance = atLiveEdge ? 0 : REPEAT_PRESS_MS;
+  return starts.findLast((s) => s < position - allowance);
+}
+
 /** Statistics up to and including sample `last`, so replay never leaks the future. */
 export function statsUntil(series: TargetSeries, last: number): TargetStats {
   const attempts = last + 1;
