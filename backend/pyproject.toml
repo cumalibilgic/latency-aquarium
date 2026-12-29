@@ -9,6 +9,7 @@ description = "Local TCP connect-time monitor that feeds the Latency Aquarium UI
 requires-python = ">=3.11"
 license = "MIT"
 dependencies = [
+    "anyio>=4.6",
     "fastapi>=0.115",
     "pydantic>=2.9",
     "uvicorn>=0.32",
