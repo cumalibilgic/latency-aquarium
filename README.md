@@ -2,6 +2,9 @@
 
 **Your network connections as a living aquarium, with a rewind button.**
 
+[![CI](https://github.com/cumalibilgic/latency-aquarium/actions/workflows/ci.yml/badge.svg)](https://github.com/cumalibilgic/latency-aquarium/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-4fe3dc.svg)](LICENSE)
+
 [Türkçe](README.tr.md)
 
 Every target you watch is a fish. When connections slow down, its fish tires and sinks. When they
@@ -33,9 +36,11 @@ session is recorded, so you can drag the timeline back and watch last night's ou
 ## Quick start on Windows
 
 You need [Python 3.11+](https://www.python.org/downloads/) and [Node.js 22.12+](https://nodejs.org/).
-Administrator rights are not needed. In PowerShell, from the project folder:
+Administrator rights are not needed. In PowerShell:
 
 ```powershell
+git clone https://github.com/cumalibilgic/latency-aquarium.git
+cd latency-aquarium
 powershell -ExecutionPolicy Bypass -File .\scripts\setup.ps1
 powershell -ExecutionPolicy Bypass -File .\scripts\start.ps1
 ```

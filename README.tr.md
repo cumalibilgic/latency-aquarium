@@ -2,6 +2,9 @@
 
 **Ağ bağlantılarınız canlı bir akvaryumda, üstelik geri sarılabiliyor.**
 
+[![CI](https://github.com/cumalibilgic/latency-aquarium/actions/workflows/ci.yml/badge.svg)](https://github.com/cumalibilgic/latency-aquarium/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-4fe3dc.svg)](LICENSE)
+
 [English](README.md)
 
 İzlediğiniz her hedef bir balıktır. Bağlantı yavaşladığında balık yorulur ve dibe iner. Bağlantı
@@ -35,9 +38,11 @@ Uygulamanın arayüzü şimdilik İngilizcedir.
 ## Windows'ta hızlı başlangıç
 
 [Python 3.11+](https://www.python.org/downloads/) ve [Node.js 22.12+](https://nodejs.org/) gerekir.
-Yönetici yetkisi gerekmez. PowerShell'de, proje klasöründe:
+Yönetici yetkisi gerekmez. PowerShell'de:
 
 ```powershell
+git clone https://github.com/cumalibilgic/latency-aquarium.git
+cd latency-aquarium
 powershell -ExecutionPolicy Bypass -File .\scripts\setup.ps1
 powershell -ExecutionPolicy Bypass -File .\scripts\start.ps1
 ```
