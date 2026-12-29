@@ -265,13 +265,15 @@ aside {
 .tank-caption {
   position: absolute;
   top: 62px;
-  left: 20px;
-  max-width: min(27ch, 60%);
+  left: 16px;
+  padding: 9px 14px 10px;
+  border-radius: 14px;
+  background: rgba(3, 18, 46, 0.62);
+  max-width: min(30ch, 60%);
   font-size: clamp(1.1rem, 1.55vw, 1.5rem);
   line-height: 1.25;
   font-weight: 600;
   text-wrap: balance;
-  text-shadow: 0 1px 14px rgba(3, 18, 46, 0.9);
   pointer-events: none;
   animation: rise 0.5s ease-out;
 }
@@ -683,7 +685,7 @@ aside {
   }
   .tank-caption {
     top: 54px;
-    left: 14px;
+    left: 10px;
     max-width: 80%;
     font-size: 1rem;
   }

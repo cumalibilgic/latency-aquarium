@@ -426,7 +426,7 @@ export class Scene {
       const amp = lerp(2, 9, depth);
       const freq = lerp(0.05, 0.022, depth);
       ctx.beginPath();
-      for (let x = 0; x <= w; x += 9) {
+      for (let x = 0; x <= w + 9; x += 9) {
         const y =
           y0 +
           amp *
