@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
-import { formatMs, type AquariumEngine } from '../aquarium/engine';
+import { formatMs } from '../aquarium/overlay';
+import type { AquariumView } from '../aquarium/view';
 import type { TargetSeries } from '../domain/health';
 import { statsUntil } from '../domain/session';
 import { CONDITION_LABEL, STATUS_LABEL } from '../domain/types';
@@ -9,7 +10,7 @@ import { ConditionGlyph, Icon } from './icons';
 const SPARK_SAMPLES = 60;
 const RECENT_SAMPLES = 8;
 
-export function TargetPanel({ engine }: { engine: AquariumEngine | null }) {
+export function TargetPanel({ engine }: { engine: AquariumView | null }) {
   const { view, selectedId } = useAppState();
   useSlowTick(engine);
   const selected = selectedId ? view.session.seriesFor(selectedId) : undefined;

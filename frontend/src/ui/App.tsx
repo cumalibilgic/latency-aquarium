@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import type { AquariumEngine } from '../aquarium/engine';
+import type { AquariumView } from '../aquarium/view';
 import { AppStore, type Mode } from '../state/store';
 import { AquariumCanvas } from './AquariumCanvas';
 import { DemoPanel } from './DemoPanel';
@@ -24,7 +24,7 @@ export function App() {
 function Shell() {
   const store = useStore();
   const { mode, view, selectedId, reducedMotion } = useAppState();
-  const [engine, setEngine] = useState<AquariumEngine | null>(null);
+  const [engine, setEngine] = useState<AquariumView | null>(null);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -72,7 +72,7 @@ const MODES: [Mode, string][] = [
   ['history', 'History'],
 ];
 
-function Header({ engine }: { engine: AquariumEngine | null }) {
+function Header({ engine }: { engine: AquariumView | null }) {
   const store = useStore();
   const { mode, reducedMotion, motionFromSystem, runningId } = useAppState();
   return (

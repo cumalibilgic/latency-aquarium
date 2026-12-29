@@ -1,4 +1,4 @@
-import type { AquariumEngine, ExportOverlay } from '../aquarium/engine';
+import type { AquariumView, ExportOverlay } from '../aquarium/view';
 
 export const CLIP_SECONDS = 8;
 
@@ -12,19 +12,11 @@ export function download(blob: Blob, name: string): void {
   window.setTimeout(() => URL.revokeObjectURL(url), 10_000);
 }
 
-export async function capturePng(engine: AquariumEngine, overlay: ExportOverlay): Promise<Blob> {
-  engine.setOverlay(overlay);
-  try {
-    engine.drawNow();
-    // toBlob copies the pixels right away; only the encoding is asynchronous.
-    const pending = new Promise<Blob | null>((resolve) => engine.canvas.toBlob(resolve, 'image/png'));
-    engine.setOverlay(null);
-    const blob = await pending;
-    if (!blob) throw new Error('The browser could not create the picture');
-    return blob;
-  } finally {
-    engine.setOverlay(null);
-  }
+export async function capturePng(view: AquariumView, overlay: ExportOverlay): Promise<Blob> {
+  const still = view.snapshot(overlay);
+  const blob = await new Promise<Blob | null>((resolve) => still.toBlob(resolve, 'image/png'));
+  if (!blob) throw new Error('The browser could not create the picture');
+  return blob;
 }
 
 export function clipMimeType(): string | null {
@@ -37,16 +29,14 @@ export function clipMimeType(): string | null {
 
 /** Record the tank for a few seconds. Resolves to null when aborted. */
 export async function recordClip(
-  engine: AquariumEngine,
+  view: AquariumView,
   overlay: ExportOverlay,
   signal: AbortSignal,
 ): Promise<Blob | null> {
   const mimeType = clipMimeType();
   if (!mimeType) throw new Error('This browser cannot record WebM video');
-  engine.setOverlay(overlay);
-  // The first captured frame must already show the overlay.
-  engine.drawNow();
-  const stream = engine.canvas.captureStream(30);
+  const surface = view.startCapture(overlay);
+  const stream = surface.canvas.captureStream(30);
   try {
     const recorder = new MediaRecorder(stream, { mimeType, videoBitsPerSecond: 8_000_000 });
     const chunks: Blob[] = [];
@@ -66,6 +56,6 @@ export async function recordClip(
     return signal.aborted ? null : new Blob(chunks, { type: 'video/webm' });
   } finally {
     stream.getTracks().forEach((track) => track.stop());
-    engine.setOverlay(null);
+    surface.stop();
   }
 }

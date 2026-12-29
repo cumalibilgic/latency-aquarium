@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { AquariumEngine } from '../aquarium/engine';
+import type { AquariumView } from '../aquarium/view';
 import { captionAt } from '../domain/demo';
 import { ONLINE_DEMO } from '../onlineDemo';
 import { useAppState, useSlowTick, useStore } from './hooks';
 
 interface Props {
-  engine: AquariumEngine | null;
-  onEngine: (engine: AquariumEngine | null) => void;
+  engine: AquariumView | null;
+  onEngine: (engine: AquariumView | null) => void;
 }
 
 const BADGE = {
@@ -94,7 +95,7 @@ function Caption({
   engine,
   scenario,
 }: {
-  engine: AquariumEngine | null;
+  engine: AquariumView | null;
   scenario: Parameters<typeof captionAt>[0];
 }) {
   const { view } = useAppState();

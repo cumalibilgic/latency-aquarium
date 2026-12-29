@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { CONDITION_COLOR } from '../aquarium/engine';
+import { CONDITION_COLOR } from '../aquarium/overlay';
 import type { Condition } from '../domain/types';
 
 const PATHS = {

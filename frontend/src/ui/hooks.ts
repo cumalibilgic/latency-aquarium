@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useReducer, useSyncExternalStore } from 'react';
-import type { AquariumEngine } from '../aquarium/engine';
+import type { AquariumView } from '../aquarium/view';
 import type { AppState, AppStore } from '../state/store';
 
 export const StoreContext = createContext<AppStore | null>(null);
@@ -16,7 +16,7 @@ export function useAppState(): AppState {
 }
 
 /** Re-render a few times per second while the clock runs; never per frame. */
-export function useSlowTick(engine: AquariumEngine | null, everyMs = 200): void {
+export function useSlowTick(engine: AquariumView | null, everyMs = 200): void {
   const [, tick] = useReducer((n: number) => n + 1, 0);
   useEffect(() => {
     if (!engine) return;

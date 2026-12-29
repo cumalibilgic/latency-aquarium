@@ -1,4 +1,4 @@
-import type { AquariumEngine } from '../aquarium/engine';
+import type { AquariumView } from '../aquarium/view';
 import { SPEEDS } from '../domain/playback';
 import type { Condition } from '../domain/types';
 import { formatClock, useAppState, useSlowTick, useStore } from './hooks';
@@ -13,7 +13,7 @@ const LEGEND: [Condition, string][] = [
   ['nodata', 'No data'],
 ];
 
-export function Transport({ engine }: { engine: AquariumEngine | null }) {
+export function Transport({ engine }: { engine: AquariumView | null }) {
   const store = useStore();
   const { view } = useAppState();
   useSlowTick(engine);

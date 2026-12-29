@@ -1,4 +1,4 @@
-import type { AquariumEngine } from '../aquarium/engine';
+import type { AquariumView } from '../aquarium/view';
 import type { IssueKind } from '../domain/session';
 import type { Condition } from '../domain/types';
 import { formatClock, useAppState, useSlowTick, useStore } from './hooks';
@@ -12,7 +12,7 @@ const KIND: Record<IssueKind, { condition: Condition; label: string }> = {
 const MAX_ROWS = 100;
 
 /** The marks on the timeline as text; choosing one plays from there. */
-export function ProblemList({ engine }: { engine: AquariumEngine | null }) {
+export function ProblemList({ engine }: { engine: AquariumView | null }) {
   const store = useStore();
   const { session, clock } = useAppState().view;
   useSlowTick(engine, 500);

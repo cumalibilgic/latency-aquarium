@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
-import type { AquariumEngine } from '../aquarium/engine';
+import type { AquariumView } from '../aquarium/view';
 import { capturePng, CLIP_SECONDS, clipMimeType, download, recordClip } from '../share/capture';
 import { toSessionFile } from '../share/sessionFile';
 import { useAppState, useStore } from './hooks';
 import { Icon } from './icons';
 
-export function ShareMenu({ engine }: { engine: AquariumEngine | null }) {
+export function ShareMenu({ engine }: { engine: AquariumView | null }) {
   const store = useStore();
   const { view } = useAppState();
   const root = useRef<HTMLDivElement>(null);

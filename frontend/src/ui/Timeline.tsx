@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { CONDITION_COLOR, type AquariumEngine } from '../aquarium/engine';
+import { CONDITION_COLOR } from '../aquarium/overlay';
+import type { AquariumView } from '../aquarium/view';
 import type { SessionData } from '../domain/session';
 import { CONDITION_LABEL, type Condition } from '../domain/types';
 import { formatClock, useAppState, useSlowTick, useStore } from './hooks';
@@ -90,7 +91,7 @@ function tickStep(durationMs: number): number {
   return steps.find((s) => durationMs / s <= 8) ?? 86_400_000;
 }
 
-export function Timeline({ engine }: { engine: AquariumEngine | null }) {
+export function Timeline({ engine }: { engine: AquariumView | null }) {
   const store = useStore();
   const { view } = useAppState();
   const { session, clock, origin } = view;

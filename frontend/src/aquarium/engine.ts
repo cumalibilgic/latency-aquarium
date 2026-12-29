@@ -1,24 +1,12 @@
-import { anonymousName } from '../domain/anonymize';
 import type { PlaybackClock } from '../domain/playback';
 import type { SessionData } from '../domain/session';
-import { CONDITION_LABEL, STATUS_LABEL, type Condition } from '../domain/types';
 import { Fish, type Tank } from './fish';
 import { drawFish } from './fishArt';
-import { clamp, TAU } from './math';
+import { clamp } from './math';
+import { drawCaption, drawLabel, labelText } from './overlay';
 import { Scene } from './scene';
 import { separation } from './spacing';
-
-const FONT = '"Figtree Variable", system-ui, sans-serif';
-/** Status mark colours. Shape and wording carry the same information. */
-export const CONDITION_COLOR: Record<Condition, string> = {
-  waiting: '#a9c1d9',
-  steady: '#4fe3c8',
-  elevated: '#ffd166',
-  high: '#ff9f5a',
-  offline: '#ff7d8e',
-  recovering: '#8fd0ff',
-  nodata: '#a9c1d9',
-};
+import type { AquariumView, CaptureSurface, ExportOverlay } from './view';
 
 const REDUCED_MOTION_REDRAW_MS = 500;
 const SLOW_FRAME_MS = 26;
@@ -26,18 +14,9 @@ const SLOW_FRAME_MS = 26;
 const LABEL_REACH = 165;
 const LABEL_HEIGHT = 36;
 
-export interface ExportOverlay {
-  /** Replace names on fish labels. */
-  anonymize: boolean;
-  /** Burned into the picture so an export always says what it shows. */
-  caption: string;
-}
-
-/**
- * Owns the canvas and the animation loop. React hands over a session and a
- * clock and never takes part in drawing a frame.
- */
-export class AquariumEngine {
+/** The Canvas 2D renderer. Works everywhere, including where WebGL does not. */
+export class AquariumEngine implements AquariumView {
+  readonly kind = '2d';
   private readonly ctx: CanvasRenderingContext2D;
   private readonly scene = new Scene();
   private readonly observer: ResizeObserver;
@@ -77,7 +56,6 @@ export class AquariumEngine {
     this.frameListeners.clear();
   }
 
-  /** Called after the clock moved, once per animation frame. */
   onFrame(listener: () => void): () => void {
     this.frameListeners.add(listener);
     return () => this.frameListeners.delete(listener);
@@ -115,9 +93,28 @@ export class AquariumEngine {
     this.invalidate();
   }
 
-  setOverlay(overlay: ExportOverlay | null): void {
+  snapshot(overlay: ExportOverlay): HTMLCanvasElement {
+    const still = document.createElement('canvas');
+    still.width = this.canvas.width;
+    still.height = this.canvas.height;
+    const capture = this.startCapture(overlay);
+    still.getContext('2d')!.drawImage(this.canvas, 0, 0);
+    capture.stop();
+    return still;
+  }
+
+  /** The 2D tank shows the overlay itself while it is being recorded. */
+  startCapture(overlay: ExportOverlay): CaptureSurface {
     this.overlay = overlay;
-    this.invalidate();
+    // The first captured frame must already show the overlay.
+    this.drawNow();
+    return {
+      canvas: this.canvas,
+      stop: () => {
+        this.overlay = null;
+        this.invalidate();
+      },
+    };
   }
 
   invalidate(): void {
@@ -125,7 +122,7 @@ export class AquariumEngine {
   }
 
   /** Draw immediately, e.g. right before reading pixels for an export. */
-  drawNow(): void {
+  private drawNow(): void {
     this.readConditions();
     this.draw();
   }
@@ -260,7 +257,7 @@ export class AquariumEngine {
     }
     scene.drawFront(ctx, time);
     for (const f of order) this.drawLabel(f);
-    if (this.overlay) this.drawCaption(this.overlay.caption);
+    if (this.overlay) drawCaption(ctx, this.overlay.caption, this.tank.height);
   }
 
   private drawHalo(f: Fish): void {
@@ -273,123 +270,12 @@ export class AquariumEngine {
     ctx.fillRect(f.pose.x - r, f.pose.y - r, r * 2, r * 2);
   }
 
-  private labelText(f: Fish): [name: string, value: string] {
-    const { session, clock } = this;
-    const index = this.fish.indexOf(f);
-    const series = session?.series[index];
-    if (!series || !session || !clock) return ['', ''];
-    const name = this.overlay?.anonymize ? anonymousName(index) : series.target.name;
-    const { condition, sample } = series.stateAt(clock.position, session.durationMs);
-    const measured = sample?.connectMs != null && condition !== 'nodata';
-    return [
-      name.length > 22 ? `${name.slice(0, 21)}…` : name,
-      measured
-        ? formatMs(sample.connectMs!)
-        : condition === 'offline' && sample
-          ? STATUS_LABEL[sample.status]
-          : CONDITION_LABEL[condition],
-    ];
-  }
-
   private drawLabel(f: Fish): void {
-    const { ctx } = this;
-    const [name, value] = this.labelText(f);
+    const { session, clock } = this;
+    if (!session || !clock) return;
+    const text = labelText(session, this.fish.indexOf(f), clock.position, this.overlay?.anonymize);
     const active = f.targetId === this.selectedId || f.targetId === this.hoveredId;
-    const color = CONDITION_COLOR[f.condition];
-    ctx.save();
-    ctx.textBaseline = 'middle';
-    ctx.font = `600 12.5px ${FONT}`;
-    const nameWidth = ctx.measureText(name).width;
-    ctx.font = `700 12.5px ${FONT}`;
-    const width = 26 + nameWidth + 8 + ctx.measureText(value).width + 11;
-    const x = clamp(f.pose.x - width / 2, 6, Math.max(6, this.tank.width - width - 6));
-    const y = clamp(f.pose.y + f.halfHeight + 10, 6, this.tank.height - 30);
-    ctx.beginPath();
-    ctx.roundRect(x, y, width, 24, 12);
-    ctx.fillStyle = active ? 'rgba(3,18,46,0.9)' : 'rgba(3,18,46,0.68)';
-    ctx.fill();
-    ctx.lineWidth = active ? 1.6 : 1;
-    ctx.strokeStyle = active ? 'rgba(130,245,240,0.95)' : 'rgba(150,215,240,0.2)';
-    ctx.stroke();
-    drawConditionGlyph(ctx, f.condition, x + 14, y + 12, color);
-    ctx.font = `600 12.5px ${FONT}`;
-    ctx.fillStyle = '#eaf6ff';
-    ctx.fillText(name, x + 25, y + 12.5);
-    ctx.font = `700 12.5px ${FONT}`;
-    ctx.fillStyle = '#ffffff';
-    ctx.fillText(value, x + 25 + nameWidth + 8, y + 12.5);
-    ctx.restore();
+    const label = { ...text, active, x: f.pose.x, top: f.pose.y + f.halfHeight + 10 };
+    drawLabel(this.ctx, label, this.tank);
   }
-
-  private drawCaption(text: string): void {
-    const { ctx, tank } = this;
-    ctx.save();
-    ctx.font = `600 13px ${FONT}`;
-    ctx.textBaseline = 'middle';
-    const width = ctx.measureText(text).width + 24;
-    ctx.beginPath();
-    ctx.roundRect(12, tank.height - 40, width, 28, 14);
-    ctx.fillStyle = 'rgba(3,18,46,0.82)';
-    ctx.fill();
-    ctx.fillStyle = '#d5ecfa';
-    ctx.fillText(text, 24, tank.height - 25.5);
-    ctx.restore();
-  }
-}
-
-export function formatMs(ms: number): string {
-  return ms < 10 ? `${ms.toFixed(1)} ms` : `${Math.round(ms)} ms`;
-}
-
-/** Each condition has its own shape, so colour is never the only cue. */
-export function drawConditionGlyph(
-  ctx: CanvasRenderingContext2D,
-  condition: Condition,
-  x: number,
-  y: number,
-  color: string,
-): void {
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.fillStyle = color;
-  ctx.strokeStyle = color;
-  ctx.lineWidth = 2;
-  ctx.lineCap = 'round';
-  ctx.beginPath();
-  switch (condition) {
-    case 'steady':
-      ctx.arc(0, 0, 4, 0, TAU);
-      ctx.fill();
-      break;
-    case 'elevated':
-      ctx.moveTo(0, -4.5);
-      ctx.lineTo(5, 4);
-      ctx.lineTo(-5, 4);
-      ctx.closePath();
-      ctx.fill();
-      break;
-    case 'high':
-      ctx.rect(-4.5, -4.5, 9, 9);
-      ctx.fill();
-      break;
-    case 'offline':
-      ctx.moveTo(-3.5, -3.5);
-      ctx.lineTo(3.5, 3.5);
-      ctx.moveTo(3.5, -3.5);
-      ctx.lineTo(-3.5, 3.5);
-      ctx.stroke();
-      break;
-    case 'recovering':
-      ctx.moveTo(0, 4);
-      ctx.lineTo(0, -4);
-      ctx.moveTo(-3.5, -0.8);
-      ctx.lineTo(0, -4.3);
-      ctx.lineTo(3.5, -0.8);
-      ctx.stroke();
-      break;
-    default:
-      ctx.arc(0, 0, 3.6, 0, TAU);
-      ctx.stroke();
-  }
-  ctx.restore();
 }
