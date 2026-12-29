@@ -7,6 +7,7 @@ import { HistoryPanel } from './HistoryPanel';
 import { StoreContext, useAppState, useStore } from './hooks';
 import { LivePanel } from './LivePanel';
 import { Notice } from './Notice';
+import { ShareMenu } from './ShareMenu';
 import { TargetPanel } from './TargetPanel';
 import { Transport } from './Transport';
 
@@ -40,7 +41,7 @@ function Shell() {
 
   return (
     <div className="app" data-reduced-motion={reducedMotion}>
-      <Header />
+      <Header engine={engine} />
       <main>
         <div className="stage">
           <AquariumCanvas engine={engine} onEngine={setEngine} />
@@ -64,7 +65,7 @@ const MODES: [Mode, string][] = [
   ['history', 'History'],
 ];
 
-function Header() {
+function Header({ engine }: { engine: AquariumEngine | null }) {
   const store = useStore();
   const { mode, reducedMotion, runningId } = useAppState();
   return (
@@ -91,6 +92,7 @@ function Header() {
           />
           Reduce motion
         </label>
+        <ShareMenu engine={engine} />
       </div>
     </header>
   );

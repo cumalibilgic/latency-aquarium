@@ -2,6 +2,7 @@ import type { SessionSummary } from '../api/client';
 import { formatClock, useAppState, useStore } from './hooks';
 import { Icon } from './icons';
 import { BackendOffline } from './Notice';
+import { OpenSessionFile } from './ShareMenu';
 
 const dateFormat = new Intl.DateTimeFormat('en', { dateStyle: 'medium', timeStyle: 'short' });
 
@@ -24,6 +25,7 @@ export function HistoryPanel() {
           ))}
         </ul>
       )}
+      <OpenSessionFile />
     </section>
   );
 }

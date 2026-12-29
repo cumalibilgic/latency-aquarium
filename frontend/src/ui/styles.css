@@ -848,3 +848,39 @@ aside {
   text-shadow: 0 1px 14px rgba(3, 18, 46, 0.9);
   pointer-events: none;
 }
+
+/* Share */
+.share {
+  position: relative;
+}
+.share-menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 5;
+  display: grid;
+  gap: 8px;
+  width: 290px;
+  padding: 14px;
+  background: #0a2149;
+  border-radius: var(--radius);
+  box-shadow:
+    0 0 0 1px #265089,
+    0 18px 40px rgba(0, 6, 22, 0.6);
+}
+.share-menu .switch {
+  color: var(--ink);
+  font-weight: 600;
+}
+.share-menu p {
+  margin-bottom: 4px;
+  font-size: 0.87rem;
+  color: var(--ink-soft);
+}
+.share-menu .secondary {
+  background: #143467;
+}
+.switch input:disabled {
+  opacity: 0.5;
+  cursor: default;
+}

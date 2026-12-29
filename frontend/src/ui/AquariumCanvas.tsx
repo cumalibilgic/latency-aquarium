@@ -74,7 +74,9 @@ export function AquariumCanvas({ engine, onEngine }: Props) {
             ? 'Nothing is being measured yet'
             : replayingLive
               ? 'Measuring continues in the background'
-              : detail}
+              : view.origin === 'imported' && view.session.meta.source === 'demo'
+                ? 'Opened from a file, simulated data'
+                : detail}
         </span>
       </div>
       {view.session.targets.length === 0 && (

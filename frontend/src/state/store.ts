@@ -11,6 +11,7 @@ import { createDemoSession, type ScenarioId } from '../domain/demo';
 import { PlaybackClock, type Speed } from '../domain/playback';
 import { findIssues, SessionData, type Issue } from '../domain/session';
 import type { Sample, Target } from '../domain/types';
+import { MAX_FILE_BYTES, parseSessionFile } from '../share/sessionFile';
 
 export type Mode = 'demo' | 'live' | 'history';
 
@@ -233,6 +234,17 @@ export class AppStore {
     const view = recordedView(detail);
     view.clock.play();
     this.show(view, { notice: null });
+  }
+
+  /** Opened files stay in memory; they are not mixed into the recorded history. */
+  async openFile(file: File): Promise<void> {
+    await this.attempt(async () => {
+      if (file.size > MAX_FILE_BYTES) throw new Error('This file is too large to open');
+      const session = parseSessionFile(await file.text());
+      const clock = new PlaybackClock(session.durationMs);
+      clock.play();
+      this.show({ origin: 'imported', session, clock }, { notice: null });
+    });
   }
 
   async deleteSession(id: string): Promise<void> {
