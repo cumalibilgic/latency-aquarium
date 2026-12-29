@@ -102,8 +102,8 @@ describe('session analysis', () => {
 
   test('statistics only cover what happened up to the position', () => {
     const series = seriesOf([ok(0, 10), ok(1000, 30), fail(2000), ok(3000, 20)]);
-    expect(statsUntil(series, 1000)).toMatchObject({ attempts: 2, failures: 0, failureRate: 0 });
-    expect(statsUntil(series, 3000)).toMatchObject({ attempts: 4, failureRate: 0.25, medianMs: 20 });
+    expect(statsUntil(series, 1)).toMatchObject({ attempts: 2, failures: 0, failureRate: 0 });
+    expect(statsUntil(series, 3)).toMatchObject({ attempts: 4, failureRate: 0.25, medianMs: 20 });
     expect(statsUntil(series, -1).failureRate).toBeNull();
   });
 });

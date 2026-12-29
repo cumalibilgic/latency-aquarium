@@ -115,9 +115,9 @@ export function findIssues(session: SessionData): Issue[] {
   return issues.sort((a, b) => a.from - b.from || a.to - b.to);
 }
 
-/** Statistics over everything measured up to `t`, so replay never leaks the future. */
-export function statsUntil(series: TargetSeries, t: number): TargetStats {
-  const attempts = series.indexAt(t) + 1;
+/** Statistics up to and including sample `last`, so replay never leaks the future. */
+export function statsUntil(series: TargetSeries, last: number): TargetStats {
+  const attempts = last + 1;
   const times: number[] = [];
   for (let i = 0; i < attempts; i++) {
     const ms = series.samples[i]!.connectMs;

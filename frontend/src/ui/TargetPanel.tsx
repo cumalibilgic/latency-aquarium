@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { formatMs, type AquariumEngine } from '../aquarium/engine';
 import type { TargetSeries } from '../domain/health';
 import { statsUntil } from '../domain/session';
@@ -53,8 +53,9 @@ function TargetDetails({ series }: { series: TargetSeries }) {
   const { target } = series;
   const position = clock.position;
   const state = series.stateAt(position, session.durationMs);
-  const stats = statsUntil(series, position);
   const last = series.indexAt(position);
+  // Sorting a long recording is only worth repeating when an attempt was added.
+  const stats = useMemo(() => statsUntil(series, last), [series, last]);
   const recent = series.samples.slice(Math.max(0, last + 1 - RECENT_SAMPLES), last + 1).reverse();
   const ms = (value: number | null) => (value === null ? '–' : formatMs(value));
 
