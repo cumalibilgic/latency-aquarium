@@ -50,7 +50,7 @@ export function Transport({ engine }: { engine: AquariumEngine | null }) {
           ))}
         </div>
         <div className="issue-nav" role="group" aria-label="Problems">
-          <button className="icon-button" disabled={!issues.length} onClick={() => store.seekIssue(-1)} aria-label="Previous problem" title="Previous problem">
+          <button className="icon-button" disabled={!issues.length} onClick={() => store.seekIssue(-1)} aria-label="Previous problem" title="Previous problem (P)">
             <Icon name="prev" />
           </button>
           <span>
@@ -60,7 +60,7 @@ export function Transport({ engine }: { engine: AquariumEngine | null }) {
               ? 'No problems'
               : `${issues.length} ${issues.length === 1 ? 'problem' : 'problems'}`}
           </span>
-          <button className="icon-button" disabled={!issues.length} onClick={() => store.seekIssue(1)} aria-label="Next problem" title="Next problem">
+          <button className="icon-button" disabled={!issues.length} onClick={() => store.seekIssue(1)} aria-label="Next problem" title="Next problem (N)">
             <Icon name="next" />
           </button>
         </div>

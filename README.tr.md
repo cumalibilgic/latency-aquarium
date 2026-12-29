@@ -93,6 +93,7 @@ gösterilmeden önce doğrulanır ve kendi kayıtlarınıza eklenmez.
 | Boşluk | Duraklat veya sürdür |
 | Zaman çizelgesinde Sol, Sağ | 1 saniye, Shift ile 10 saniye ilerle |
 | Zaman çizelgesinde Home, End | Başa veya sona git |
+| N, P | Sonraki veya önceki soruna git |
 | Escape | Hedef ayrıntılarını kapat |
 
 **Reduce motion** siz değiştirene kadar sistem ayarını izler. Açıkken balıklar yerinde durur;

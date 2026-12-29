@@ -30,6 +30,11 @@ function Shell() {
     const onKey = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement;
       if (event.key === 'Escape') store.select(null);
+      const typing = target.closest('input:not([type=range]), select, dialog');
+      if (!typing && !event.ctrlKey && !event.metaKey && !event.altKey) {
+        if (event.key === 'n') store.seekIssue(1);
+        if (event.key === 'p') store.seekIssue(-1);
+      }
       // Space on a focused control must keep its normal meaning.
       if (event.key === ' ' && !target.closest('button, input, select, a, dialog')) {
         event.preventDefault();

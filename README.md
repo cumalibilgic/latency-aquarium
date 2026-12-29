@@ -107,6 +107,7 @@ documented.
 | Space | Pause or resume |
 | Left, Right on the timeline | Move 1 second, or 10 with Shift |
 | Home, End on the timeline | Jump to the start or end |
+| N, P | Jump to the next or previous problem |
 | Escape | Close target details |
 
 **Reduce motion** follows your system setting until you change it. Fish then rest in place and show

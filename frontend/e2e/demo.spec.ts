@@ -93,3 +93,19 @@ test('problems are listed as text and lead to their moment', async ({ page }) =>
   await expect.poll(() => position(page)).toBeGreaterThan(15_000);
   await expect(page.getByRole('button', { name: /^Public API.*Slower than usual/ })).toBeVisible();
 });
+
+test('N and P move between problems, but not while typing', async ({ page }) => {
+  await page.getByRole('button', { name: 'Pause' }).click();
+  await page.keyboard.press('n');
+  await expect.poll(() => position(page)).toBeGreaterThan(5_000);
+  const first = await position(page);
+  await page.keyboard.press('n');
+  await expect.poll(() => position(page)).toBeGreaterThan(first);
+  await page.keyboard.press('p');
+  await expect.poll(() => position(page)).toBe(first);
+
+  await page.getByRole('button', { name: 'Live', exact: true }).click();
+  await page.getByLabel(/^Name/).fill('');
+  await page.getByLabel(/^Name/).pressSequentially('pnp');
+  await expect(page.getByLabel(/^Name/)).toHaveValue('pnp');
+});
