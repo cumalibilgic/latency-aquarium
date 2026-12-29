@@ -6,6 +6,7 @@ import { Fish, type Tank } from './fish';
 import { drawFish } from './fishArt';
 import { clamp, TAU } from './math';
 import { Scene } from './scene';
+import { separation } from './spacing';
 
 const FONT = '"Figtree Variable", system-ui, sans-serif';
 /** Status mark colours. Shape and wording carry the same information. */
@@ -23,6 +24,7 @@ const REDUCED_MOTION_REDRAW_MS = 500;
 const SLOW_FRAME_MS = 26;
 /** Horizontal room a name label needs next to its neighbour. */
 const LABEL_REACH = 165;
+const LABEL_HEIGHT = 36;
 
 export interface ExportOverlay {
   /** Replace names on fish labels. */
@@ -221,15 +223,13 @@ export class AquariumEngine {
       for (let j = i + 1; j < this.fish.length; j++) {
         const a = this.fish[i]!;
         const b = this.fish[j]!;
-        const reachX = Math.max((a.pose.length + b.pose.length) * 0.56, LABEL_REACH);
-        const reachY = a.halfHeight + b.halfHeight + 26;
-        const dx = b.pose.x - a.pose.x || 0.01;
-        const dy = b.pose.y - a.pose.y || 0.01;
-        const overlap = Math.min(1 - Math.abs(dx) / reachX, 1 - Math.abs(dy) / reachY);
-        if (overlap <= 0) continue;
-        const push = overlap * 95 * dt;
-        a.nudge(-Math.sign(dx) * push, -Math.sign(dy) * push * 0.55);
-        b.nudge(Math.sign(dx) * push, Math.sign(dy) * push * 0.55);
+        const push = separation(a.pose, b.pose, {
+          x: Math.max((a.pose.length + b.pose.length) * 0.56, LABEL_REACH),
+          y: a.halfHeight + b.halfHeight + LABEL_HEIGHT,
+        });
+        if (!push) continue;
+        a.nudge(-push.x * dt, -push.y * dt);
+        b.nudge(push.x * dt, push.y * dt);
       }
     }
     const floor = this.tank.floorY - 8;
