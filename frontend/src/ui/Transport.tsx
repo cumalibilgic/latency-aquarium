@@ -1,0 +1,81 @@
+import type { AquariumEngine } from '../aquarium/engine';
+import { SPEEDS } from '../domain/playback';
+import type { Condition } from '../domain/types';
+import { formatClock, useAppState, useSlowTick, useStore } from './hooks';
+import { ConditionGlyph, Icon } from './icons';
+import { Timeline } from './Timeline';
+
+const LEGEND: [Condition, string][] = [
+  ['elevated', 'Slower'],
+  ['high', 'Very slow'],
+  ['offline', 'Failing'],
+  ['recovering', 'Recovering'],
+  ['nodata', 'No data'],
+];
+
+export function Transport({ engine }: { engine: AquariumEngine | null }) {
+  const store = useStore();
+  const { view } = useAppState();
+  useSlowTick(engine);
+  const { clock, session, origin } = view;
+  const issues = store.issues();
+  const following = clock.followingLive;
+
+  return (
+    <section className="transport" aria-label="Playback">
+      <div className="transport-row">
+        <button className="play" onClick={() => store.togglePlay()}>
+          <Icon name={clock.playing ? 'pause' : 'play'} />
+          {clock.playing ? 'Pause' : 'Resume'}
+        </button>
+        {origin !== 'live' && (
+          <button className="icon-button" onClick={() => store.reset()} aria-label="Reset to start" title="Reset to start">
+            <Icon name="reset" />
+          </button>
+        )}
+        <output className="clock" aria-label="Position">
+          {formatClock(clock.position)} <span>/ {formatClock(session.durationMs)}</span>
+        </output>
+        <div className="speeds" role="group" aria-label="Playback speed">
+          {SPEEDS.map((speed) => (
+            <button
+              key={speed}
+              aria-pressed={clock.speed === speed}
+              disabled={following}
+              onClick={() => store.setSpeed(speed)}
+            >
+              {speed}x
+            </button>
+          ))}
+        </div>
+        <div className="issue-nav" role="group" aria-label="Problems">
+          <button className="icon-button" disabled={!issues.length} onClick={() => store.seekIssue(-1)} aria-label="Previous problem" title="Previous problem">
+            <Icon name="prev" />
+          </button>
+          <span>
+            {issues.length === 0
+              ? 'No problems'
+              : `${issues.length} ${issues.length === 1 ? 'problem' : 'problems'}`}
+          </span>
+          <button className="icon-button" disabled={!issues.length} onClick={() => store.seekIssue(1)} aria-label="Next problem" title="Next problem">
+            <Icon name="next" />
+          </button>
+        </div>
+        {clock.live && (
+          <button className="go-live" aria-pressed={following} onClick={() => store.goLive()}>
+            {following ? 'Live' : 'Return to live'}
+          </button>
+        )}
+        <ul className="legend" aria-label="Timeline legend">
+          {LEGEND.map(([condition, label]) => (
+            <li key={condition}>
+              <ConditionGlyph condition={condition} />
+              {label}
+            </li>
+          ))}
+        </ul>
+      </div>
+      <Timeline engine={engine} />
+    </section>
+  );
+}

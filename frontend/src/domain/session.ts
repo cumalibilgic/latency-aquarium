@@ -81,15 +81,19 @@ export class SessionData {
   }
 }
 
-/** Contiguous stretches of trouble, ordered by start time. */
+/**
+ * Stretches of trouble, ordered by start time. Failures separated only by a
+ * short recovery are one problem: a flapping target should not read as twenty.
+ */
 export function findIssues(session: SessionData): Issue[] {
   const issues: Issue[] = [];
   const end = session.durationMs;
   for (const series of session.series) {
     const targetId = series.target.id;
     let open: Issue | null = null;
+    let bridge = 0;
     const push = (kind: IssueKind, from: number, to: number) => {
-      if (open?.kind === kind && open.to >= from) {
+      if (open?.kind === kind && open.to >= from - bridge) {
         open.to = to;
       } else {
         open = { targetId, kind, from, to };
@@ -103,6 +107,7 @@ export function findIssues(session: SessionData): Issue[] {
       const covered = series.coverageEnd(i, end);
       const kind = issueKind(series.conditions[i]!);
       if (kind) push(kind, from, covered);
+      bridge = series.conditions[i] === 'recovering' ? bridge + covered - from : 0;
       const next = series.samples[i + 1]?.t ?? end;
       if (covered < next) push('gap', covered, next);
     }

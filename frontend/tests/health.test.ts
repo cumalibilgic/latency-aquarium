@@ -88,6 +88,18 @@ describe('session analysis', () => {
     ]);
   });
 
+  test('a flapping target is one problem, not one per failure', () => {
+    const session = new SessionData(
+      { id: 's', name: 's', source: 'live', startedAt: 0 },
+      [target],
+      [...steady(6), fail(6000), ok(7000), ok(8000), fail(9000), ok(10_000)],
+      11_000,
+    );
+    expect(findIssues(session)).toEqual([
+      { targetId: 'a', kind: 'failure', from: 6000, to: 10_000 },
+    ]);
+  });
+
   test('statistics only cover what happened up to the position', () => {
     const series = seriesOf([ok(0, 10), ok(1000, 30), fail(2000), ok(3000, 20)]);
     expect(statsUntil(series, 1000)).toMatchObject({ attempts: 2, failures: 0, failureRate: 0 });
