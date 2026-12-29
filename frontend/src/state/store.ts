@@ -13,6 +13,9 @@ import { adjacentStart, findIssues, SessionData, type Issue } from '../domain/se
 import type { Sample, Target } from '../domain/types';
 import { ONLINE_DEMO } from '../onlineDemo';
 import { MAX_FILE_BYTES, parseSessionFile } from '../share/sessionFile';
+import { webglSupport } from '../aquarium/support';
+import type { Quality, RendererKind } from '../aquarium/view';
+import { loadViewSettings, saveViewSettings, type ViewSettings } from './viewSettings';
 
 export type Mode = 'demo' | 'live' | 'history';
 
@@ -28,6 +31,15 @@ export interface AppState {
   scenario: ScenarioId;
   view: View;
   selectedId: string | null;
+  /** The 3D camera stays with the selected fish. */
+  following: boolean;
+  /** Only the tank and a line of status, without panels. */
+  cinematic: boolean;
+  settings: ViewSettings;
+  /** The renderer in use, after `auto` and failures have been resolved. */
+  renderer: RendererKind;
+  /** What automatic quality has settled on. */
+  activeQuality: Quality;
   reducedMotion: boolean;
   /** True until the user picks a side; then their choice wins over the system's. */
   motionFromSystem: boolean;
@@ -79,6 +91,13 @@ function initialReducedMotion(): boolean {
     : saved === 'true';
 }
 
+/** Without graphics hardware 3D would crawl, so it is only used when asked for. */
+function resolveRenderer(choice: ViewSettings['renderer']): RendererKind {
+  const support = webglSupport();
+  if (support === 'none' || choice === '2d') return '2d';
+  return choice === '3d' || support === 'hardware' ? '3d' : '2d';
+}
+
 /**
  * Application state outside React. Components subscribe through
  * useSyncExternalStore; the canvas engine reads sessions and clocks directly.
@@ -100,6 +119,11 @@ export class AppStore {
       scenario: 'spike',
       view: demoView('spike'),
       selectedId: null,
+      following: false,
+      cinematic: false,
+      settings: loadViewSettings(),
+      renderer: resolveRenderer(loadViewSettings().renderer),
+      activeQuality: 'high',
       reducedMotion: initialReducedMotion(),
       motionFromSystem: localStorage.getItem(MOTION_KEY) === null,
       backend: ONLINE_DEMO ? 'offline' : 'connecting',
@@ -125,7 +149,12 @@ export class AppStore {
 
   protected show(view: View, patch: Partial<AppState> = {}): void {
     const keep = view.session.seriesFor(this.state.selectedId ?? '') !== undefined;
-    this.set({ view, selectedId: keep ? this.state.selectedId : null, ...patch });
+    this.set({
+      view,
+      selectedId: keep ? this.state.selectedId : null,
+      following: keep && this.state.following,
+      ...patch,
+    });
   }
 
   setMode(mode: Mode): void {
@@ -145,8 +174,32 @@ export class AppStore {
     this.show(demoView(scenario), { mode: 'demo', scenario });
   }
 
-  select(selectedId: string | null): void {
-    this.set({ selectedId });
+  /** `follow` also sends the 3D camera there, as after a click on a fish. */
+  select(selectedId: string | null, follow = this.state.following): void {
+    this.set({ selectedId, following: selectedId !== null && follow });
+  }
+
+  setFollowing(following: boolean): void {
+    this.set({ following: following && this.state.selectedId !== null });
+  }
+
+  setCinematic(cinematic: boolean): void {
+    if (cinematic !== this.state.cinematic) this.set({ cinematic });
+  }
+
+  updateSettings(patch: Partial<ViewSettings>): void {
+    const settings = { ...this.state.settings, ...patch };
+    saveViewSettings(settings);
+    this.set({ settings, ...(patch.renderer && { renderer: resolveRenderer(patch.renderer) }) });
+  }
+
+  setActiveQuality(activeQuality: Quality): void {
+    if (activeQuality !== this.state.activeQuality) this.set({ activeQuality });
+  }
+
+  /** 3D could not start or stopped working. The choice is kept for the next visit. */
+  fallBackTo2D(reason: string): void {
+    this.set({ renderer: '2d', following: false, notice: { kind: 'info', text: `${reason} Showing the 2D view instead.` } });
   }
 
   setReducedMotion(reducedMotion: boolean): void {
