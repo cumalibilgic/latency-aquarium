@@ -302,6 +302,9 @@ aside {
   flex-wrap: wrap;
   gap: 8px 14px;
 }
+a.primary {
+  text-decoration: none;
+}
 .play,
 .primary {
   display: inline-flex;

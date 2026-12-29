@@ -1,3 +1,4 @@
+import { ONLINE_DEMO, REPOSITORY_URL } from '../onlineDemo';
 import { useAppState, useStore } from './hooks';
 import { Icon } from './icons';
 
@@ -21,6 +22,19 @@ export function Notice() {
 
 export function BackendOffline() {
   const store = useStore();
+  if (ONLINE_DEMO) {
+    return (
+      <div className="offline">
+        <p>
+          This is the online demo. Measuring and recording need the app on your own computer, where
+          your data stays.
+        </p>
+        <a className="primary" href={`${REPOSITORY_URL}#readme`}>
+          Get the app on GitHub
+        </a>
+      </div>
+    );
+  }
   return (
     <div className="offline">
       <p>

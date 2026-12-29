@@ -78,7 +78,7 @@ function Header({ engine }: { engine: AquariumEngine | null }) {
   return (
     <header>
       <h1>
-        <img src="/favicon.svg" alt="" width="30" height="30" />
+        <img src={`${import.meta.env.BASE_URL}favicon.svg`} alt="" width="30" height="30" />
         Latency Aquarium
       </h1>
       <nav className="modes" aria-label="Mode">

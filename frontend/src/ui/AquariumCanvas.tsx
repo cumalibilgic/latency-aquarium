@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { AquariumEngine } from '../aquarium/engine';
 import { captionAt } from '../domain/demo';
+import { ONLINE_DEMO } from '../onlineDemo';
 import { useAppState, useSlowTick, useStore } from './hooks';
 
 interface Props {
@@ -80,7 +81,9 @@ export function AquariumCanvas({ engine, onEngine }: Props) {
         </span>
       </div>
       {view.session.targets.length === 0 && (
-        <p className="tank-empty">Add a target to put the first fish in the tank.</p>
+        <p className="tank-empty">{ONLINE_DEMO
+            ? 'Your own fish live in the installed app.'
+            : 'Add a target to put the first fish in the tank.'}</p>
       )}
       {view.origin === 'demo' && <Caption engine={engine} scenario={scenario} />}
     </div>

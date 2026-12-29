@@ -11,6 +11,7 @@ import { createDemoSession, type ScenarioId } from '../domain/demo';
 import { PlaybackClock, type Speed } from '../domain/playback';
 import { adjacentStart, findIssues, SessionData, type Issue } from '../domain/session';
 import type { Sample, Target } from '../domain/types';
+import { ONLINE_DEMO } from '../onlineDemo';
 import { MAX_FILE_BYTES, parseSessionFile } from '../share/sessionFile';
 
 export type Mode = 'demo' | 'live' | 'history';
@@ -101,7 +102,7 @@ export class AppStore {
       selectedId: null,
       reducedMotion: initialReducedMotion(),
       motionFromSystem: localStorage.getItem(MOTION_KEY) === null,
-      backend: 'connecting',
+      backend: ONLINE_DEMO ? 'offline' : 'connecting',
       targets: [],
       runningId: null,
       busy: false,
@@ -135,7 +136,7 @@ export class AppStore {
       if (mode === 'live') this.show(this.live?.view ?? idleView(this.state.targets), { mode });
       else {
         this.set({ mode });
-        void this.loadSessions();
+        if (!ONLINE_DEMO) void this.loadSessions();
       }
     }
   }
@@ -160,6 +161,7 @@ export class AppStore {
   // Local service. Nothing here runs until Live or History is opened.
 
   connect(): void {
+    if (ONLINE_DEMO) return;
     if (this.socket) this.socket.retry();
     else {
       this.socket = new LiveSocket(
