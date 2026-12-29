@@ -1,0 +1,64 @@
+import { createServer, type AddressInfo, type Server } from 'node:net';
+import { expect, test } from '@playwright/test';
+
+const listen = (port = 0) =>
+  new Promise<Server>((resolve, reject) => {
+    const server = createServer((socket) => socket.on('error', () => {}).destroy());
+    server.once('error', reject);
+    server.listen(port, '127.0.0.1', () => resolve(server));
+  });
+const close = (server: Server) => new Promise((resolve) => server.close(resolve));
+
+test('measures a local target, survives an outage, and replays it from history', async ({ page }) => {
+  test.setTimeout(60_000);
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  let server = await listen();
+  const { port } = server.address() as AddressInfo;
+
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Live', exact: true }).click();
+  await expect(page.getByText('Nothing is being measured yet')).toBeVisible();
+  await page.getByLabel('Hostname or IP').fill('http://127.0.0.1');
+  await page.getByLabel('TCP port').fill(String(port));
+  await page.getByRole('button', { name: 'Add target' }).click();
+  await expect(page.getByText(/Enter a hostname or an IP address/)).toBeVisible();
+
+  await page.getByLabel('Hostname or IP').fill('127.0.0.1');
+  await page.getByLabel(/^Name/).fill('Local server');
+  await page.getByLabel('Measure every').selectOption('1');
+  await page.getByRole('button', { name: 'Add target' }).click();
+  await expect(page.getByRole('checkbox', { name: /Local server/ })).toBeChecked();
+
+  await page.getByRole('button', { name: 'Start measuring' }).click();
+  const target = page.getByRole('button', { name: /^Local server/ });
+  await expect(target).toContainText('ms');
+  await expect(target).toContainText('Steady');
+
+  await close(server);
+  await expect(target).toContainText('Connection refused', { timeout: 15_000 });
+  server = await listen(port);
+  await expect(target).toContainText('Recovering', { timeout: 15_000 });
+
+  // Look back while measuring continues, then return.
+  await page.getByRole('button', { name: 'Previous problem' }).click();
+  await expect(page.getByText('Measuring continues in the background')).toBeVisible();
+  await page.getByRole('button', { name: 'Return to live' }).click();
+  await expect(page.getByRole('button', { name: 'Live', pressed: true }).last()).toBeVisible();
+
+  // A reload rejoins the running session with its past intact.
+  await page.reload();
+  await page.getByRole('button', { name: 'Live', exact: true }).click();
+  await expect(page.getByText('1 problem', { exact: true })).toBeVisible();
+
+  await page.getByRole('button', { name: 'Stop measuring' }).click();
+  await expect(page.getByText(/saved in History/)).toBeVisible();
+  await page.getByRole('button', { name: 'History' }).click();
+  await page.getByRole('button', { name: /Local server.*attempts failed/ }).click();
+  await expect(page.getByText('Recorded on this computer')).toBeVisible();
+  await page.getByRole('button', { name: 'Next problem' }).click();
+  await expect(target.last()).toContainText('Connection refused');
+
+  await close(server);
+  expect(errors).toEqual([]);
+});

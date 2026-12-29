@@ -1,0 +1,82 @@
+import { expect, test } from '@playwright/test';
+
+test.beforeEach(async ({ page }) => {
+  await page.goto('/');
+});
+
+const position = async (page: import('@playwright/test').Page) =>
+  Number(await page.getByLabel('Timeline position').inputValue());
+
+test('opens in demo mode, playing, clearly marked as simulated', async ({ page }) => {
+  await expect(page.getByText('Simulated data. Nothing is being measured.')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Pause' })).toBeVisible();
+  const before = await position(page);
+  await expect.poll(() => position(page)).toBeGreaterThan(before + 300);
+});
+
+test('demo works with the network cut off and sends no requests', async ({ page, context }) => {
+  await context.setOffline(true);
+  const requests: string[] = [];
+  page.on('request', (r) => requests.push(r.url()));
+  for (const name of ['Stable Network', 'Intermittent Connection', 'Network Recovery', 'Latency Spike']) {
+    await page.getByRole('button', { name: new RegExp(`^${name}`) }).click();
+    await expect.poll(() => position(page)).toBeGreaterThan(100);
+  }
+  expect(requests).toEqual([]);
+});
+
+test('pause, seek, resume and reset', async ({ page }) => {
+  await page.getByRole('button', { name: 'Pause' }).click();
+  const slider = page.getByLabel('Timeline position');
+  const held = await position(page);
+  await page.waitForTimeout(400);
+  expect(await position(page)).toBe(held);
+
+  // The database is slow in the middle of the default scenario.
+  await page.getByRole('button', { name: 'Next problem' }).click();
+  await slider.focus();
+  await page.keyboard.press('Shift+ArrowRight');
+  await page.keyboard.press('Shift+ArrowRight');
+  await expect(page.getByRole('button', { name: /^Database.*Very slow/ })).toBeVisible();
+
+  await page.getByRole('button', { name: 'Resume' }).click();
+  await page.getByRole('button', { name: '4x' }).click();
+  const start = await position(page);
+  await expect.poll(() => position(page)).toBeGreaterThan(start + 2000);
+
+  await page.getByRole('button', { name: 'Reset to start' }).click();
+  await expect.poll(() => position(page)).toBe(0);
+  await expect(page.getByRole('button', { name: 'Play', exact: true })).toBeVisible();
+});
+
+test('clicking a fish opens its details; Escape closes them', async ({ page }) => {
+  await page.getByRole('switch', { name: 'Reduce motion' }).check();
+  const tank = page.getByRole('img', { name: /Aquarium/ });
+  const box = (await tank.boundingBox())!;
+  // Sweep the tank until the pointer cursor reports a fish.
+  let found = false;
+  for (let y = 0.2; y < 0.8 && !found; y += 0.06) {
+    for (let x = 0.1; x < 0.95 && !found; x += 0.08) {
+      await tank.hover({ position: { x: box.width * x, y: box.height * y } });
+      found = (await tank.getAttribute('data-pointer')) === 'true';
+      if (found) await tank.click({ position: { x: box.width * x, y: box.height * y } });
+    }
+  }
+  expect(found).toBe(true);
+  await expect(page.getByText('TCP connect time')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Latest attempts' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('heading', { name: 'In the tank' })).toBeVisible();
+});
+
+test('reduced motion follows the system setting and can be overridden', async ({ browser }) => {
+  const context = await browser.newContext({ reducedMotion: 'reduce' });
+  const page = await context.newPage();
+  await page.goto('/');
+  const toggle = page.getByRole('switch', { name: 'Reduce motion' });
+  await expect(toggle).toBeChecked();
+  await toggle.uncheck();
+  await page.reload();
+  await expect(toggle).not.toBeChecked();
+  await context.close();
+});
