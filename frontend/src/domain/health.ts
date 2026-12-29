@@ -83,6 +83,9 @@ export class TargetSeries {
   readonly samples: Sample[] = [];
   readonly conditions: SampleCondition[] = [];
   private readonly baselines: (number | null)[] = [];
+  /** Running count and sum of successful attempts, so averages need no scan. */
+  private readonly okCount: number[] = [];
+  private readonly okTotal: number[] = [];
   private normal = new RollingMedian(BASELINE_WINDOW);
   private slowRun: number[] = [];
   private okSinceFailure = Infinity;
@@ -111,6 +114,10 @@ export class TargetSeries {
     this.samples.push(sample);
     this.conditions.push(condition);
     this.baselines.push(baseline);
+    const n = this.okCount.length;
+    const ms = condition === 'offline' ? null : sample.connectMs;
+    this.okCount.push((this.okCount[n - 1] ?? 0) + (ms === null ? 0 : 1));
+    this.okTotal.push((this.okTotal[n - 1] ?? 0) + (ms ?? 0));
     return true;
   }
 
@@ -125,6 +132,13 @@ export class TargetSeries {
       this.slowRun.forEach((ms) => this.normal.push(ms));
       this.slowRun = [];
     }
+  }
+
+  /** Average connect time and share of failed attempts, up to and including sample `last`. */
+  summaryAt(last: number): { meanMs: number | null; failureRate: number | null } {
+    if (last < 0) return { meanMs: null, failureRate: null };
+    const ok = this.okCount[last]!;
+    return { meanMs: ok ? this.okTotal[last]! / ok : null, failureRate: 1 - ok / (last + 1) };
   }
 
   /** Index of the last sample at or before `t`, or -1. */
