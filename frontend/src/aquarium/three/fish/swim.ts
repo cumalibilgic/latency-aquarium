@@ -67,6 +67,8 @@ export class Swimmer {
   stroke: number;
   length = 1;
   condition: Condition = 'waiting';
+  /** The fish the camera follows swims in front, where nothing hides it. */
+  featured = false;
   look: Look = { ...LOOK.waiting };
   /** Reaches from the centre to the lower edge, fins included. */
   readonly drop: number;
@@ -151,24 +153,33 @@ export class Swimmer {
     this.pushZ += z;
   }
 
-  private chooseCourse(volume: Volume): void {
+  private chooseCourse(volume: Volume, others: readonly Swimmer[]): void {
     const middle = (volume.minX + volume.maxX) / 2;
     const half = (volume.maxX - volume.minX) / 2;
-    // Mostly across the view, so the fish show their sides.
-    const side = this.x > middle ? -1 : 1;
-    this.goalX = middle + side * half * (0.45 + 0.55 * this.random());
-    this.goalZ = clamp(this.z + (this.random() - 0.5) * 3.4, volume.minZ, volume.maxZ);
+    // Mostly across the view, so the fish show their sides, and towards open water.
+    let best = -Infinity;
+    for (let i = 0; i < 5; i++) {
+      const x = middle + half * (this.random() * 2 - 1);
+      let room = Math.min(Math.abs(x - this.x), half) * 0.6;
+      for (const other of others) {
+        if (other !== this) room -= Math.max(0, half * 0.7 - Math.abs((other.look.speed > 0.06 ? other.goalX : other.x) - x));
+      }
+      if (room <= best) continue;
+      best = room;
+      this.goalX = x;
+    }
+    this.goalZ = this.featured ? volume.maxZ : clamp(this.z + (this.random() - 0.5) * 3.4, volume.minZ, volume.maxZ);
     this.patience = 14 + this.random() * 10;
   }
 
   /** `ease` is how quickly a new condition shows, in 1/seconds. */
-  update(volume: Volume, dt: number, time: number, ease: number): void {
+  update(volume: Volume, dt: number, time: number, ease: number, others: readonly Swimmer[] = []): void {
     const goal = LOOK[this.condition];
     const { look, species, length } = this;
     for (const key of Object.keys(look) as (keyof Look)[]) look[key] = damp(look[key], goal[key], ease, dt);
 
     this.patience -= dt * (0.25 + look.speed * 2);
-    if (this.patience <= 0 || Math.abs(this.goalX - this.x) < length * 0.4) this.chooseCourse(volume);
+    if (this.patience <= 0 || Math.abs(this.goalX - this.x) < length * 0.4) this.chooseCourse(volume, others);
 
     // Steering. A tired fish keeps showing its side instead of finishing a turn.
     let desired = Math.atan2(-(this.goalZ - this.z), this.goalX - this.x);
@@ -277,13 +288,49 @@ export function separate(fish: readonly Swimmer[], volume: Volume, dt: number): 
   }
 }
 
+/**
+ * Fish at different depths never touch, yet can hide each other from the
+ * viewer. Ease them apart across the view, and clear the space in front of a
+ * featured fish.
+ */
+export function compose(fish: readonly Swimmer[], volume: Volume, dt: number): void {
+  for (let i = 0; i < fish.length; i++) {
+    for (let j = i + 1; j < fish.length; j++) {
+      const a = fish[i]!;
+      const b = fish[j]!;
+      const lead = a.featured ? a : b.featured ? b : null;
+      const x = b.x - a.x;
+      const y = b.y - a.y;
+      const wide = (a.length + b.length) * (lead ? 0.75 : 0.56);
+      const tall = (a.radius + b.radius) * (lead ? 1.5 : 1.15);
+      const distance = Math.hypot(x / wide, y / tall);
+      if (distance >= 1) continue;
+      const force = (1 - distance) * (lead ? 4.6 : 2.6) * dt;
+      const flat = Math.hypot(x, y) || 1;
+      // Fish that rest on the sand can only make room sideways.
+      const resting = Math.min(1, a.look.sink + b.look.sink);
+      const sideways = (x / flat || (i % 2 ? 1 : -1)) * force * (0.55 + 0.75 * resting);
+      const upward = (y / flat || 1) * force * (1 - 0.8 * resting);
+      if (a !== lead) a.push(-sideways, -upward, 0);
+      if (b !== lead) b.push(sideways, upward, 0);
+    }
+  }
+  const lead = fish.find((f) => f.featured);
+  if (!lead) return;
+  lead.push(0, 0, clamp(volume.maxZ - lead.z, 0, 1) * 5 * dt);
+  for (const f of fish) {
+    if (f !== lead) f.push(0, 0, clamp(lead.z - 1.6 - f.z, -1, 0) * 5 * dt);
+  }
+}
+
 const MAX_STEP = 1 / 30;
 
 export function stepSchool(fish: readonly Swimmer[], volume: Volume, dt: number, time: number, ease: number): void {
   const steps = Math.max(1, Math.ceil(dt / MAX_STEP));
   const h = dt / steps;
   for (let i = 0; i < steps; i++) {
-    for (const f of fish) f.update(volume, h, time - dt + h * (i + 1), ease);
+    for (const f of fish) f.update(volume, h, time - dt + h * (i + 1), ease, fish);
+    compose(fish, volume, h);
     separate(fish, volume, h);
   }
 }

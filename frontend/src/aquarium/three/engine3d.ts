@@ -313,6 +313,7 @@ export class AquariumEngine3D implements AquariumView3D {
 
   follow(id: string | null): void {
     this.followedId = id;
+    for (const f of this.fish) f.swimmer.featured = f.id === id;
     const swimmer = this.fish.find((f) => f.id === id)?.swimmer;
     this.rig.follow(swimmer ? () => swimmer : null);
     this.invalidate();
@@ -329,7 +330,7 @@ export class AquariumEngine3D implements AquariumView3D {
   }
 
   resetCamera(): void {
-    this.followedId = null;
+    this.follow(null);
     this.rig.reset();
     this.invalidate();
   }
