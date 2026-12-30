@@ -94,6 +94,20 @@ test('uses 2D when the browser has no WebGL', async ({ page }) => {
   await expect(page.getByText(/does not offer WebGL/)).toBeVisible();
 });
 
+test('leaves 3D to the viewer when graphics run on the processor', async ({ playwright }) => {
+  const browser = await playwright.chromium.launch({
+    channel: process.env.PLAYWRIGHT_CHANNEL,
+    args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
+  });
+  const page = await browser.newPage({ baseURL: test.info().project.use.baseURL });
+  await start(page, {});
+  await expect(tank(page)).toHaveAttribute('data-renderer', '2d');
+  await openView(page);
+  await expect(page.getByText(/No graphics hardware was found/)).toBeVisible();
+  await expect(page.getByRole('button', { name: '3D', exact: true })).toBeEnabled();
+  await browser.close();
+});
+
 test('continues in 2D when the graphics context is lost', async ({ page }) => {
   await start(page);
   await page.getByRole('button', { name: /^Latency Spike/ }).click();

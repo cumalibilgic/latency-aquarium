@@ -1,5 +1,6 @@
 import { Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
+import { isSoftwareRenderer } from '../src/aquarium/support';
 import { CameraRig } from '../src/aquarium/three/camera';
 import { layoutLabels, type LabelRect } from '../src/aquarium/three/labels';
 import { AdaptiveQuality, pixelRatioFor, PROFILES } from '../src/aquarium/three/quality';
@@ -140,4 +141,14 @@ describe('saved view settings', () => {
     'fall back to defaults for %j',
     (text) => expect(parseViewSettings(text)).toEqual(DEFAULT_VIEW),
   );
+});
+
+describe('graphics hardware', () => {
+  it('recognises renderers that run on the processor', () => {
+    expect(isSoftwareRenderer('ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero)), SwiftShader driver)')).toBe(true);
+    expect(isSoftwareRenderer('llvmpipe (LLVM 17.0.6, 256 bits)')).toBe(true);
+    expect(isSoftwareRenderer('ANGLE (Microsoft, Microsoft Basic Render Driver Direct3D11)')).toBe(true);
+    expect(isSoftwareRenderer('ANGLE (NVIDIA, NVIDIA GeForce RTX 4070 Laptop GPU Direct3D11)')).toBe(false);
+    expect(isSoftwareRenderer('ANGLE (Intel, Intel(R) Iris(R) Xe Graphics Direct3D11)')).toBe(false);
+  });
 });

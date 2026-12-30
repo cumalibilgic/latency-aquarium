@@ -26,7 +26,7 @@ export default defineConfig({
     channel: process.env.PLAYWRIGHT_CHANNEL,
     launchOptions: {
       args: process.env.CI
-        ? ['--enable-unsafe-swiftshader']
+        ? ['--use-angle=swiftshader', '--enable-unsafe-swiftshader']
         : ['--ignore-gpu-blocklist', ...(process.platform === 'win32' ? ['--use-angle=d3d11'] : [])],
     },
     contextOptions: { reducedMotion: 'no-preference' },
