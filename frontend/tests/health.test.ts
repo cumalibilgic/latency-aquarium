@@ -117,3 +117,17 @@ describe('session analysis', () => {
     expect(statsUntil(series, -1).failureRate).toBeNull();
   });
 });
+
+describe('running summary', () => {
+  test('averages successes and counts failures up to a moment, not beyond it', () => {
+    const series = seriesOf([ok(0, 10), ok(1000, 30), fail(2000), ok(3000, 50)]);
+    expect(series.summaryAt(-1)).toEqual({ meanMs: null, failureRate: null });
+    expect(series.summaryAt(1)).toEqual({ meanMs: 20, failureRate: 0 });
+    expect(series.summaryAt(2).failureRate).toBeCloseTo(1 / 3);
+    expect(series.summaryAt(3)).toEqual({ meanMs: 30, failureRate: 0.25 });
+  });
+
+  test('has no average when nothing ever connected', () => {
+    expect(seriesOf([fail(0), fail(1000)]).summaryAt(1)).toEqual({ meanMs: null, failureRate: 1 });
+  });
+});

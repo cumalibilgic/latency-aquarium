@@ -12,15 +12,23 @@ const venvPython = [
 
 export default defineConfig({
   testDir: 'e2e',
-  // The backend records one session at a time, so live tests must not overlap.
-  workers: 1,
+  // Files run side by side. The backend records one session at a time, so
+  // everything that measures belongs in live.spec.ts, which runs in order.
+  workers: process.env.CI ? 1 : 3,
   forbidOnly: !!process.env.CI,
   reporter: process.env.CI ? 'github' : 'list',
-  timeout: 30_000,
+  // Software rendering in CI needs its time.
+  timeout: process.env.CI ? 90_000 : 30_000,
+  expect: { timeout: process.env.CI ? 15_000 : 5_000 },
   use: {
     baseURL: `http://127.0.0.1:${PORT}`,
     // Set PLAYWRIGHT_CHANNEL=chrome or msedge to use an installed browser.
     channel: process.env.PLAYWRIGHT_CHANNEL,
+    launchOptions: {
+      args: process.env.CI
+        ? ['--enable-unsafe-swiftshader']
+        : ['--ignore-gpu-blocklist', ...(process.platform === 'win32' ? ['--use-angle=d3d11'] : [])],
+    },
     contextOptions: { reducedMotion: 'no-preference' },
     viewport: { width: 1440, height: 900 },
     trace: 'retain-on-failure',

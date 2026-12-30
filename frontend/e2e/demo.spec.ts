@@ -15,6 +15,7 @@ test('opens in demo mode, playing, clearly marked as simulated', async ({ page }
 });
 
 test('demo works with the network cut off and sends no requests', async ({ page, context }) => {
+  await expect(page.getByText('Filling the tank…')).toBeHidden({ timeout: 45_000 });
   await context.setOffline(true);
   const requests: string[] = [];
   page.on('request', (r) => requests.push(r.url()));
@@ -55,8 +56,12 @@ test('pause, seek, resume and reset', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Play', exact: true })).toBeVisible();
 });
 
-test('clicking a fish opens its details; Escape closes them', async ({ page }) => {
+test('clicking a fish in 2D opens its details; Escape closes them', async ({ page }) => {
+  await page.getByRole('button', { name: 'View', exact: true }).click();
+  await page.getByRole('button', { name: '2D', exact: true }).click();
   await page.getByRole('switch', { name: 'Reduce motion' }).check();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.tank')).toHaveAttribute('data-renderer', '2d');
   const tank = page.getByRole('img', { name: /Aquarium/ });
   const box = (await tank.boundingBox())!;
   // Sweep the tank until the pointer cursor reports a fish.
@@ -79,10 +84,13 @@ test('reduced motion follows the system setting and can be overridden', async ({
   const context = await browser.newContext({ reducedMotion: 'reduce' });
   const page = await context.newPage();
   await page.goto('/');
+  const openView = () => page.getByRole('button', { name: 'View', exact: true }).click();
+  await openView();
   const toggle = page.getByRole('switch', { name: 'Reduce motion' });
   await expect(toggle).toBeChecked();
   await toggle.uncheck();
   await page.reload();
+  await openView();
   await expect(toggle).not.toBeChecked();
   await context.close();
 });
