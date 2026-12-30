@@ -44,6 +44,8 @@ export class CameraRig {
   private width = 1;
   private height = 1;
   private insets: Insets = { top: 0, right: 0, bottom: 0, left: 0 };
+  /** What the picture uses: follows `insets` softly, so panels can come and go without a cut. */
+  private readonly shown: Insets = { top: 0, right: 0, bottom: 0, left: 0 };
   private yaw = HOME.yaw;
   private pitch = HOME.pitch;
   /** Zoom chosen by the viewer; 1 is the default distance. */
@@ -91,10 +93,28 @@ export class CameraRig {
     this.project();
   }
 
+  /** Take the current layout at once, before the first picture. */
+  place(): void {
+    this.settleInsets(0, true);
+  }
+
+  private settleInsets(dt: number, still: boolean): void {
+    let moved = false;
+    for (const side of Object.keys(this.shown) as (keyof Insets)[]) {
+      const rest = this.insets[side] - this.shown[side];
+      if (rest === 0) continue;
+      moved = true;
+      if (still || Math.abs(rest) < 0.25) this.shown[side] = this.insets[side];
+      else this.shown[side] += rest * (1 - Math.exp(-dt * 5));
+    }
+    if (moved) this.project();
+  }
+
   /** Centre the tank in the free area while still drawing behind the panels. */
   private project(): void {
-    const { camera, width, height, insets } = this;
-    const half = Math.tan((VIEW_ANGLE * Math.PI) / 360) * (height / this.free.height);
+    const { camera, width, height, shown: insets } = this;
+    const free = Math.max(1, height - insets.top - insets.bottom);
+    const half = Math.tan((VIEW_ANGLE * Math.PI) / 360) * (height / free);
     camera.fov = (Math.atan(half) * 360) / Math.PI;
     camera.aspect = width / height;
     camera.setViewOffset(width, height, (insets.right - insets.left) / 2, (insets.bottom - insets.top) / 2, width, height);
@@ -146,6 +166,7 @@ export class CameraRig {
 
   /** `still` jumps instead of flying, for people who are sensitive to motion. */
   update(dt: number, still: boolean): void {
+    this.settleInsets(dt, still);
     this.sway = still ? 0 : this.sway + ((this.drift ? 1 : 0) - this.sway) * Math.min(1, dt * 0.8);
     this.time += dt * this.sway;
     const goal = this.goal();

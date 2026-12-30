@@ -99,6 +99,9 @@ export class AquariumEngine3D implements AquariumView3D {
   private waterTime = 40;
   private width = 1;
   private height = 1;
+  private pixelHeight = 1;
+  /** Half the width of the swimming room and the standard fish length that fit the view. */
+  private room = { half: 7, length: STANDARD_LENGTH };
   private insets: Insets = { top: 0, right: 0, bottom: 0, left: 0 };
   private options: SceneOptions = { quality: 'auto', waterMotion: true, cameraDrift: true };
   private reducedMotion = false;
@@ -261,7 +264,7 @@ export class AquariumEngine3D implements AquariumView3D {
       for (const f of this.fish) this.scene.add(f.group);
       if (this.ready) this.paintSkins();
       else this.compiling = false;
-      this.layout();
+      this.layout(true);
       this.readConditions();
       settleSchool(this.swimmers, this.volume);
       if (this.followedId && !this.fish.some((f) => f.id === this.followedId)) this.follow(null);
@@ -308,6 +311,7 @@ export class AquariumEngine3D implements AquariumView3D {
 
   private becomeReady(): void {
     this.ready = true;
+    this.rig.place();
     this.paintSkins();
   }
 
@@ -408,25 +412,33 @@ export class AquariumEngine3D implements AquariumView3D {
     this.renderer.setSize(width, height, false);
     const pixels = { width: Math.floor(width * ratio), height: Math.floor(height * ratio) };
     this.post.resize(pixels.width, pixels.height);
-    const { projectionMatrix } = this.rig.camera;
-    this.particles.setScale((projectionMatrix.elements[5]! * pixels.height) / 2);
+    this.pixelHeight = pixels.height;
   }
 
   /** Fit the swimming room and the fish to what the camera can see. */
-  private layout(): void {
+  private layout(atOnce = false): void {
     if (!this.fish.length) return;
     const crowd = Math.sqrt(6 / Math.max(6, this.fish.length));
     const narrow = clamp(this.rig.aspect / 1.3, 0.72, 1);
     const length = STANDARD_LENGTH * crowd * narrow;
     const half = clamp(this.rig.halfWidthAt(this.volume.maxZ) - length * 0.72, 1.6, 8.6);
-    this.volume.minX = -half;
-    this.volume.maxX = half;
     this.volume.maxY = 8.7;
-    for (const { swimmer } of this.fish) {
-      swimmer.length = length * swimmer.species.size;
-      swimmer.confine(this.volume);
+    this.room = { half, length };
+    if (atOnce || !this.ready || this.reducedMotion) {
+      this.fitRoom(1);
+      for (const { swimmer } of this.fish) swimmer.confine(this.volume);
     }
     if (this.reducedMotion) settleSchool(this.swimmers, this.volume);
+  }
+
+  /** Move towards the wanted room by a share of what is missing, so nobody is pushed by a jumping wall. */
+  private fitRoom(share: number): void {
+    const { volume, room } = this;
+    volume.maxX += (room.half - volume.maxX) * share;
+    volume.minX = -volume.maxX;
+    for (const { swimmer } of this.fish) {
+      swimmer.length += (room.length * swimmer.species.size - swimmer.length) * share;
+    }
   }
 
   private readConditions(): void {
@@ -469,6 +481,7 @@ export class AquariumEngine3D implements AquariumView3D {
   /** Fish keep swimming while playback is paused; their conditions stand still. */
   private step(dt: number): void {
     this.time += dt;
+    this.fitRoom(1 - Math.exp(-dt * 3));
     this.readConditions();
     const { session, clock } = this;
     const speed = clock?.playing ? clock.speed : 1;
@@ -498,6 +511,7 @@ export class AquariumEngine3D implements AquariumView3D {
       f.apply(f.id === this.selectedId ? 1 : f.id === this.hoveredId ? 0.6 : 0, dt || 1);
     }
     this.rig.update(dt, this.reducedMotion);
+    this.particles.setScale((this.rig.camera.projectionMatrix.elements[5]! * this.pixelHeight) / 2);
     this.renderer.info.reset();
     if (PROFILES[this.quality].caustics) this.caustics.render(this.renderer, this.waterTime);
     this.post.render(this.renderer, this.scene, this.rig.camera);

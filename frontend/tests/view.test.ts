@@ -57,6 +57,20 @@ describe('camera', () => {
     expect(there.distanceTo(home)).toBeGreaterThan(3);
   });
 
+  it('glides when panels come and go, and jumps when motion is reduced', () => {
+    const centre = (rig: CameraRig) => (new Vector3(0, 4.75, 0).project(rig.camera).x * 0.5 + 0.5) * 1600;
+    const rig = create();
+    settled(rig);
+    rig.resize(1600, 900, { top: 0, right: 400, bottom: 0, left: 0 });
+    rig.update(1 / 60, false);
+    expect(centre(rig)).toBeGreaterThan(770);
+    settled(rig);
+    expect(centre(rig)).toBeCloseTo(600, 0);
+    rig.resize(1600, 900, NONE);
+    rig.update(0, true);
+    expect(centre(rig)).toBeCloseTo(800, 0);
+  });
+
   it('centres the tank in the area the panels leave free', () => {
     const rig = create();
     rig.resize(1600, 900, { top: 64, right: 400, bottom: 170, left: 0 });
