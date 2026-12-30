@@ -5,6 +5,27 @@ This project follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) an
 
 ## Unreleased
 
+### Added
+
+- Short introduction on the first visit that leads to a problem. It can be closed, is remembered, and
+  can be opened again from the demo panel
+- Numbered steps, an example target and a summary of planned connections in Live
+- Names and shortcuts on the view controls
+
+### Changed
+
+- **Next problem** is labelled, shows the time it jumps to and starts over after the last problem
+- Timeline with larger names, the current condition of each target, symbols on the bars and the time
+  at the playhead. Names are now visible on phones too
+- Clearer order in the side panel, with counts of targets in trouble and of problems
+- Fish alternate between beating and gliding, with softer fins and calmer colours
+- The camera glides when panels appear or disappear
+
+### Fixed
+
+- Fish labels move above or below to keep off other fish, and stay clear of the view controls
+- Shaders no longer rely on undefined `smoothstep` and `pow` results
+
 ## [0.1.0] - 2026-12-30
 
 ### Added

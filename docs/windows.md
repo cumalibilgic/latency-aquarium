@@ -57,7 +57,7 @@ Your recordings in `data\` are kept.
 **A closed port on this computer takes two seconds to show as refused.** Windows retries refused
 connections before it reports them. The result is still correct.
 
-**The fish do not move.** Check **Reduce motion** in the top bar. It follows
+**The fish do not move.** Check **Reduce motion** in the **View** menu. It follows
 *Settings > Accessibility > Visual effects > Animation effects* until you change it in the app.
 
 **Everything times out.** A firewall may be dropping connections silently. A drop appears as a

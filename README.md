@@ -5,14 +5,14 @@
 [![CI](https://github.com/cumalibilgic/latency-aquarium/actions/workflows/ci.yml/badge.svg)](https://github.com/cumalibilgic/latency-aquarium/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-4fe3dc.svg)](LICENSE)
 
-[Türkçe](README.tr.md)
+**[Try the online demo](https://cumalibilgic.github.io/latency-aquarium/)** · [Install on Windows](#quick-start-on-windows) · [Measure your own network](#live-mode) · [Türkçe](README.tr.md)
 
 Every target you watch is a fish. When connections slow down, its fish tires and sinks. When they
 fail, it fades to grey near the sand. When the target recovers, the fish darts back up. Every
 session is recorded, so you can drag the timeline back and watch last night's outage happen again.
 
-**[Try the online demo](https://cumalibilgic.github.io/latency-aquarium/)**. It runs in your browser with simulated data. Live monitoring
-needs the app on your own computer.
+The online demo runs in your browser with simulated data. Press **Next problem** to see a service
+fail. Live monitoring needs the app on your own computer.
 
 [![The app playing its Latency Spike demo: the database fish tires, sinks and recovers, then the timeline is dragged back](docs/media/promo.webp)](docs/media/promo.mp4)
 
@@ -58,7 +58,18 @@ powershell -ExecutionPolicy Bypass -File .\scripts\start.ps1
 The app opens at <http://127.0.0.1:8765>. Press Ctrl+C in the terminal to stop it.
 `-ExecutionPolicy Bypass` applies to that one command and does not change your system settings.
 
-The [Windows guide](docs/windows.md) covers other ports, updating and common problems.
+If something goes wrong:
+
+| Message or symptom | What to do |
+| --- | --- |
+| Python 3.11 or newer was not found | Install Python, then open a new PowerShell window |
+| Node.js 22.12 or newer was not found | Install Node.js, then open a new PowerShell window |
+| Running scripts is disabled on this system | Use the full commands above, with `-ExecutionPolicy Bypass` |
+| The port is already in use | Add `-Port 8900` to the start command |
+| "The local service is not running" in the app | Run the start command and keep its window open |
+| The fish stand still | Turn off **Reduce motion** in the **View** menu |
+
+The [Windows guide](docs/windows.md) has more on settings, updating and common problems.
 
 <details>
 <summary>Linux and macOS</summary>
@@ -108,7 +119,7 @@ works [on a phone](docs/media/mobile.jpg).
 
 ![The same moment in the 2D and the 3D view](docs/media/2d-and-3d.jpg)
 
-Measured frame times on one laptop with an NVIDIA RTX 4070 Laptop GPU, in Chrome on Windows 11, with
+Frame times of version 0.1.0, measured on one laptop with an NVIDIA RTX 4070 Laptop GPU, in Chrome on Windows 11, with
 the frame rate limit off. Other machines will differ. `frontend/scripts/measure-performance.mjs`
 measures yours.
 
@@ -120,10 +131,12 @@ measures yours.
 
 ## Live mode
 
-1. Open **Live** and add a hostname or IP address, a TCP port and an interval.
-2. Press **Start measuring**. Nothing is measured before that, and only the targets you ticked are
-   contacted.
-3. Press **Stop measuring** when you are done. The session is saved in **History**.
+1. [Install and start the app](#quick-start-on-windows), then open **Live**.
+2. Add a hostname or IP address, a TCP port and an interval. A web server usually listens on 443. To
+   try it without a server of your own, choose **Fill in this app as an example**.
+3. Tick the targets to measure. The app shows how often it will connect.
+4. Press **Start measuring**. No target is contacted before that.
+5. Press **Stop measuring** when you are done. The session is saved in **History**.
 
 Each measurement opens a TCP connection, times the handshake and closes it without sending data.
 
@@ -137,7 +150,8 @@ Only measure systems you are allowed to connect to. Frequent connections can sho
 ## Replay
 
 Open a session in **History**, or go back in time during a live session with the timeline. Tall red
-bars are failures, shorter orange and yellow bars are slow periods, and hatched areas have no data.
+bars are failures, shorter orange and yellow bars are slow periods, and hatched areas have no data. **Next problem**
+shows the time it will jump to, and starts over after the last one.
 **Return to live** takes you back to the present. Replay never changes recorded data.
 
 Exported JSON files can be opened from **History** on any computer. They are checked before they are
