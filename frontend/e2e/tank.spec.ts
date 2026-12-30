@@ -73,7 +73,7 @@ async function save(page: Page, button: RegExp) {
 test('starts in 3D without errors and labels every fish', async ({ page }) => {
   const problems: string[] = [];
   page.on('pageerror', (e) => problems.push(e.message));
-  page.on('console', (m) => m.type() === 'error' && problems.push(m.text()));
+  page.on('console', (m) => ['error', 'warning'].includes(m.type()) && problems.push(m.text()));
   await start(page);
   await expect(tank(page)).toHaveAttribute('data-renderer', '3d');
   await expect(page.locator('.fish-labels button[data-shown=true]')).toHaveCount(6);
