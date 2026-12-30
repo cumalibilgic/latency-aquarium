@@ -13,7 +13,7 @@ import {
   Quaternion,
   Vector3,
 } from 'three';
-import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { mergeGeometries, mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { seededRandom } from '../../../domain/demo';
 import { clamp } from '../../math';
 import { fbm, noise3 } from '../noise';
@@ -141,24 +141,30 @@ function brain(seed: number, size: number, ridge: Color, groove: Color): BufferG
   return geometry;
 }
 
-/** Flat shelves of a table coral. */
-function table(seed: number, size: number, base: Color, rim: Color): BufferGeometry {
-  const rings = 14;
-  const sides = 48;
+/** One shelf: a funnel below, a ribbed and knobbly surface above, a ragged edge. */
+function shelf(seed: number, size: number, base: Color, rim: Color): BufferGeometry {
+  const under = 8;
+  const rings = 22;
+  const sides = 96;
   const position: number[] = [];
   const colors: number[] = [];
   const index: number[] = [];
-  const profile = (k: number): [number, number] =>
-    // Under the plate from the stalk outwards, then back over the top.
-    k < 7 ? [0.12 + (k / 6) ** 1.6 * 0.86, -0.42 + (k / 6) ** 0.55 * 0.4] : [1 - (k - 7) / 6, 0.045 + 0.02 * Math.sin(k * 1.7)];
   for (let j = 0; j < rings; j++) {
-    const [r, y] = profile(j);
+    const k = j < under ? j / (under - 1) : 1 - (j - under + 0.4) / (rings - under - 0.6);
+    const top = j >= under;
+    const r = top ? Math.max(0, k) : 0.1 + 0.9 * k ** 1.5;
     for (let i = 0; i < sides; i++) {
       const a = (i / sides) * Math.PI * 2;
-      const lobe = 0.8 + 0.42 * noise3(Math.cos(a) * 2 + 5, Math.sin(a) * 2 + 5, 0, seed) + 0.07 * noise3(a * 9, 0, 0, seed);
-      const bumps = j > 7 ? 0.05 * noise3(Math.cos(a) * r * 13 + 20, Math.sin(a) * r * 13 + 20, 1, seed) : 0;
-      position.push(Math.cos(a) * r * lobe * size, (y + bumps + r * 0.07) * size, Math.sin(a) * r * lobe * size);
-      base.clone().lerp(rim, clamp((r - 0.72) / 0.28, 0, 1)).toArray(colors, colors.length);
+      const cx = Math.cos(a);
+      const cz = Math.sin(a);
+      const edge = 0.82 + 0.34 * noise3(cx * 1.6 + 5, cz * 1.6 + 5, 0, seed) + 0.13 * noise3(cx * 6 + 9, cz * 6 + 9, 2, seed);
+      // Shelves dish slightly and curl unevenly towards the edge.
+      const curl = r * r * (0.1 + 0.2 * noise3(cx * 1.3 + 3, cz * 1.3 + 3, 4, seed));
+      const knobs = top ? 0.075 * noise3(cx * r * 17 + 30, cz * r * 17 + 30, 1, seed) * Math.min(1, r * 3) : 0;
+      const y = top ? 0.05 * (1 - r ** 6) + knobs : -0.55 * (1 - k ** 0.6) - 0.045;
+      position.push(cx * r * edge * size, (y + curl) * size, cz * r * edge * size);
+      const light = top ? clamp((r - 0.6) / 0.4, 0, 1) * 0.75 + knobs * 3 : clamp((r - 0.85) / 0.15, 0, 1) * 0.5;
+      base.clone().lerp(rim, clamp(light, 0, 1)).toArray(colors, colors.length);
     }
   }
   for (let j = 0; j < rings - 1; j++) {
@@ -172,8 +178,23 @@ function table(seed: number, size: number, base: Color, rim: Color): BufferGeome
   geometry.setAttribute('position', new BufferAttribute(new Float32Array(position), 3));
   geometry.setAttribute('color', new BufferAttribute(new Float32Array(colors), 3));
   geometry.setIndex(index);
-  geometry.computeVertexNormals();
   return geometry;
+}
+
+/** A colony of overlapping shelves, the widest at the bottom. */
+function table(seed: number, size: number, base: Color, rim: Color): BufferGeometry {
+  const tiers = [
+    { size: 0.95, x: 0, y: 0, z: 0, tilt: 0.05 },
+    { size: 0.68, x: 0.36, y: 0.34, z: -0.2, tilt: -0.1 },
+    { size: 0.46, x: -0.3, y: 0.52, z: -0.28, tilt: 0.12 },
+  ];
+  const shelves = tiers.map((t, i) =>
+    shelf(seed + i * 5, size * t.size, base, rim).rotateZ(t.tilt).rotateX(0.13).translate(t.x * size, t.y * size, t.z * size),
+  );
+  const colony = mergeGeometries(shelves);
+  shelves.forEach((s) => s.dispose());
+  colony.computeVertexNormals();
+  return colony;
 }
 
 const UP = new Vector3(0, 1, 0);
@@ -242,14 +263,14 @@ export function buildCorals(ground: Ground, water: WaterUniforms): Group {
   const c = (hex: string) => new Color(hex);
 
   // Left outcrop
-  place(table(3, 1.35, c('#7d6a45'), c('#d8c48e')), -7.9, -4.9, 0.4, 0.8, 0.45);
+  place(table(3, 1.2, c('#6b5232'), c('#c9ab74')), -7.9, -4.9, 0.4, 0.8, 0.3);
   place(staghorn(random, 1.25, c('#b04a5c'), c('#ffd0c4')), -5.6, -4.7, 0.2);
   place(seaFan(random, 2.3, c('#7a2458'), c('#d2609a')), -9.2, -4.3, 0.35, 0.9);
   place(brain(7, 0.62, c('#b7a052'), c('#4c5a26')), -4.35, -3.5, 0, 0.6, 0.12);
   place(sponge(random, 1.15, c('#c98a1c'), c('#f5cf62')), -7.4, -3.7, 0.2, 0.9);
   // Right outcrop
   place(staghorn(random, 1.45, c('#6d64b8'), c('#d9d6ff')), 7.0, -4.9, 1.1);
-  place(table(9, 1.5, c('#5d7461'), c('#b9d3b0')), 9.3, -5.2, 2, 0.8, 0.5);
+  place(table(9, 1.25, c('#4c5a4a'), c('#9db694')), 9.3, -5.2, 0.5, 0.85, 0.3);
   place(seaFan(random, 1.9, c('#b0531c'), c('#f0a052')), 5.4, -4.6, -0.3, 0.9);
   place(brain(15, 0.5, c('#9c8f86'), c('#5b3340')), 4.0, -4.0, 0.8, 0.6, 0.1);
   place(sponge(random, 1.0, c('#7d3f96'), c('#c79be0')), 8.6, -3.4, 0.5, 0.9);
