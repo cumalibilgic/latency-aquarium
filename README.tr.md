@@ -143,8 +143,9 @@ gösterilmeden önce doğrulanır ve kendi kayıtlarınıza eklenmez.
 | C | Sinema modu |
 | Escape | Sinema modundan çık veya hedef ayrıntılarını kapat |
 
-**View** menüsündeki **Reduce motion** siz değiştirene kadar sistem ayarını izler. Açıkken balıklar yerinde durur;
-durumlarını konum, renk ve metinle gösterir.
+**View** menüsündeki **Reduce motion** siz değiştirene kadar sistem ayarını izler. Açıkken
+balıklar yerinde durur; durumlarını konum, renk ve metinle gösterir. Neden sistem ayarıysa akvaryum
+bunu yazar ve hareketi açmayı önerir.
 
 ## Mimari
 

@@ -11,6 +11,7 @@ This project follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) an
 - Camera that follows a fish, limited orbit and zoom, reset, fullscreen and cinematic mode
 - View menu with 3D or 2D, quality levels, automatic quality, camera drift and water motion
 - Automatic switch to the 2D view when WebGL is missing or fails
+- Hint that explains why the fish stand still when the system asks for reduced motion
 - Average connect time and share of failed attempts in the target list
 - Animated aquarium with six fish species whose behaviour reflects connection health
 - Offline demo mode with four deterministic scenarios

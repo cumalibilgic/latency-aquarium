@@ -157,8 +157,9 @@ documented.
 | C | Cinematic mode |
 | Escape | Leave cinematic mode, or close target details |
 
-**Reduce motion**, in the **View** menu, follows your system setting until you change it. Fish then rest in place and show
-their condition through position, colour and text.
+**Reduce motion**, in the **View** menu, follows your system setting until you change it. Fish then
+rest in place and show their condition through position, colour and text. When your system setting is
+the reason, the tank says so and offers to turn motion on.
 
 ## Architecture
 
