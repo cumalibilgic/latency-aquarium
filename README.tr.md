@@ -1,6 +1,6 @@
 # Latency Aquarium
 
-**Ağ bağlantılarınız canlı bir akvaryumda, üstelik geri sarılabiliyor.**
+**Ağ bağlantılarınız canlı bir 3D akvaryumda, üstelik geri sarılabiliyor.**
 
 [![CI](https://github.com/cumalibilgic/latency-aquarium/actions/workflows/ci.yml/badge.svg)](https://github.com/cumalibilgic/latency-aquarium/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-4fe3dc.svg)](LICENSE)
@@ -14,9 +14,9 @@ oturum kaydedilir; zaman çizelgesini geri çekip dün geceki kesintiyi yeniden 
 **[Çevrimiçi demoyu deneyin](https://cumalibilgic.github.io/latency-aquarium/)**. Tarayıcınızda, benzetilmiş verilerle çalışır. Canlı ölçüm
 için uygulamayı bilgisayarınıza kurmanız gerekir.
 
-![Network Recovery demosu: altı balık kesintide soluklaşıyor ve tek tek toparlanıyor](docs/media/demo.gif)
+[![Latency Spike demosu: veritabanı balığı yoruluyor, dibe iniyor ve toparlanıyor, ardından zaman çizelgesi geri çekiliyor](docs/media/promo.webp)](docs/media/promo.mp4)
 
-*Görüntü uygulamanın kendisinden: yerleşik Network Recovery demosu, 4x hızda.*
+*Görüntü uygulamanın kendisinden: yerleşik Latency Spike demosu. [Videoyu tam kalitede izleyin](docs/media/promo.mp4).*
 
 Uygulamanın arayüzü şimdilik İngilizcedir.
 
@@ -24,6 +24,9 @@ Uygulamanın arayüzü şimdilik İngilizcedir.
 
 - **Sorunu bir bakışta gösterir.** Her durumun kendi hareketi, simgesi ve metni vardır. Bilgi yalnızca
   renge bağlı değildir.
+- **Gerçek bir resif gibi görünür.** Altı balık türü kayaların, mercanların ve yosunların arasında
+  gövde dalgasıyla yüzer. Su kırılmaları ve ışık huzmeleri hareketlidir. Her şey kodla üretilir,
+  indirilmiş model veya doku yoktur.
 - **Geçmişi yeniden oynatır.** Oynatın, duraklatın, ileri geri gidin, hızı 0.5x ile 4x arasında
   seçin, sorunlar arasında atlayın. Bunlar canlı ölçüm sürerken de çalışır.
 - **Hataları ayırır.** DNS hatası, bağlantı reddi ve zaman aşımı ayrı kaydedilir. Eksik veri boşluk
@@ -34,9 +37,13 @@ Uygulamanın arayüzü şimdilik İngilizcedir.
   seçmedikçe adlar ve adresler gizlenir.
 - **Bilgisayarınızda kalır.** Hesap, telemetri veya bulut servisi yoktur.
 
-| Tek hedefin ayrıntıları | Veride boşluk |
+| Tek hedefi izlemek | Veride boşluk |
 | --- | --- |
-| ![Bağlantı süresi grafiğiyle Database ayrıntıları](docs/media/details.png) | ![Verisi olmayan Offsite backup kesik çizgili balık olarak görünüyor](docs/media/intermittent.png) |
+| ![Kamera Database balığını izliyor, yanında bağlantı süresi grafiği var](docs/media/details.jpg) | ![Verisi olmayan Offsite backup taralı bir siluet olarak görünüyor](docs/media/intermittent.jpg) |
+
+| Tam kesinti | Sinema modu |
+| --- | --- |
+| ![Tüm bağlantılar zaman aşımına uğrarken altı gri balık kumun yakınında](docs/media/outage.jpg) | ![Panelsiz akvaryum ve tek satır durum bilgisi](docs/media/cinematic.jpg) |
 
 ## Windows'ta hızlı başlangıç
 
@@ -67,6 +74,35 @@ ve bunu ekranda belirtir. Veriler sabit tohumlardan üretildiği için herkes ay
 | Latency Spike | Yavaşlayan veritabanı iki servisi daha yavaşlatır |
 | Intermittent Connection | İki servis kesik kesik çalışır, biri bir süre veri göndermez |
 | Network Recovery | Tam kesinti olur, servisler tek tek geri döner |
+
+## 3D görünüm
+
+| Kontrol | İşlevi |
+| --- | --- |
+| Balığa, etiketine veya hedefe tıklamak | Seçer. Akvaryumdaki tıklamalarda kamera da balığı izler |
+| Sürüklemek | Belirli sınırlar içinde etrafa bakar |
+| Fare tekerleği, + ve - | Yakınlaştırır, uzaklaştırır |
+| **Cinematic mode** | Tüm panelleri gizler. Escape geri getirir |
+| **View** | 3D veya 2D, kalite, kamera süzülmesi, su hareketi, azaltılmış hareket |
+
+**Quality** Low, Medium, High veya Auto olabilir. Auto yüksekten başlar, ölçülen kare süresi 24 ms'nin
+üzerinde kalırsa kademe düşürür. Arka plandaki sekmeler çizim yapmaz.
+
+**2D görünüm duruyor.** Tarayıcıda WebGL 2 yoksa, yalnızca yazılımsal çizim varsa veya 3D görünüm
+çalışırken hata verirse uygulama kendiliğinden 2D'ye geçer. Zaman ve seçim korunur.
+Arayüz [telefonda da](docs/media/mobile.jpg) çalışır.
+
+![Aynı an 2D ve 3D görünümde](docs/media/2d-and-3d.jpg)
+
+NVIDIA RTX 4070 Laptop GPU'lu tek bir dizüstünde, Windows 11 ve Chrome'da, kare hızı sınırı kapalıyken
+ölçülen kare süreleri aşağıdadır. Başka bilgisayarlarda farklı olur. Kendi ölçümünüz için
+`frontend/scripts/measure-performance.mjs` betiğini kullanın.
+
+| Pencere | Low | Medium | High |
+| --- | --- | --- | --- |
+| 1440 x 900 | 2,6 ms | 3,8 ms | 4,7 ms |
+| 1920 x 1080 | 2,8 ms | 4,6 ms | 5,5 ms |
+| 2560 x 1440 | 3,0 ms | 5,2 ms | 7,6 ms |
 
 ## Live modu
 
@@ -102,16 +138,19 @@ gösterilmeden önce doğrulanır ve kendi kayıtlarınıza eklenmez.
 | Zaman çizelgesinde Sol, Sağ | 1 saniye, Shift ile 10 saniye ilerle |
 | Zaman çizelgesinde Home, End | Başa veya sona git |
 | N, P | Sonraki veya önceki soruna git |
-| Escape | Hedef ayrıntılarını kapat |
+| F | Seçili balığı izle veya izlemeyi bırak |
+| +, -, 0 | Yakınlaştır, uzaklaştır, kamerayı sıfırla |
+| C | Sinema modu |
+| Escape | Sinema modundan çık veya hedef ayrıntılarını kapat |
 
-**Reduce motion** siz değiştirene kadar sistem ayarını izler. Açıkken balıklar yerinde durur;
+**View** menüsündeki **Reduce motion** siz değiştirene kadar sistem ayarını izler. Açıkken balıklar yerinde durur;
 durumlarını konum, renk ve metinle gösterir.
 
 ## Mimari
 
 Backend (FastAPI) ölçümleri yapar, SQLite'a yazar ve WebSocket ile tarayıcıya iletir. Demo, canlı,
-kayıtlı ve içe aktarılan oturumlar tarayıcıda aynı veri modelini ve aynı saati kullanır. Canvas
-motorunun kendi animasyon döngüsü vardır, React kare başına çizim yapmaz. Şema İngilizce README'de,
+kayıtlı ve içe aktarılan oturumlar tarayıcıda aynı veri modelini ve aynı saati kullanır. 3D ve 2D
+motorlarının kendi animasyon döngüsü vardır, React kare başına çizim yapmaz. Şema İngilizce README'de,
 ayrıntılar [docs/architecture.md](docs/architecture.md) dosyasındadır.
 
 ## Gizlilik ve güvenlik
