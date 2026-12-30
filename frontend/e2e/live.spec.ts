@@ -71,7 +71,11 @@ test('contacts nothing before Start, and says what Start will do', async ({ page
   // The other test may have left its target behind.
   const example = page.getByRole('button', { name: 'Fill in this app as an example' });
   await expect(page.getByRole('heading', { name: 'Add a target' })).toBeVisible();
-  for (const remove of await page.getByRole('button', { name: /^Remove / }).all()) await remove.click();
+  const remove = page.getByRole('button', { name: /^Remove / });
+  for (let left = await remove.count(); left > 0; left--) {
+    await remove.first().click();
+    await expect(remove).toHaveCount(left - 1);
+  }
   await expect(page.getByText('Nothing is contacted before that.')).toBeVisible();
   writes.length = 0;
 
@@ -92,4 +96,21 @@ test('contacts nothing before Start, and says what Start will do', async ({ page
   await expect(page.getByText('This is not a ping', { exact: false })).toBeVisible();
   await page.getByRole('button', { name: 'Remove This app' }).click();
   await expect(example).toBeVisible();
+});
+
+test('does not call the target list empty before it has arrived', async ({ page }) => {
+  let answer = () => {};
+  const held = new Promise<void>((resolve) => (answer = resolve));
+  await page.route('**/api/targets', async (route) => {
+    await held;
+    await route.fulfill({ json: [{ id: 'a', name: 'Saved router', host: '127.0.0.1', port: 9, intervalMs: 5000 }] });
+  });
+  await page.goto('/');
+  const asked = page.waitForRequest('**/api/targets');
+  await page.getByRole('button', { name: 'Live', exact: true }).click();
+  await asked;
+  await expect(page.getByText('Loading…')).toBeVisible();
+  await expect(page.getByText('Nothing is contacted before that.')).toBeHidden();
+  answer();
+  await expect(page.getByRole('checkbox', { name: /Saved router/ })).toBeChecked();
 });

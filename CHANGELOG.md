@@ -26,6 +26,7 @@ This project follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) an
 ### Fixed
 
 - Fish labels move above or below to keep off other fish, and stay clear of the view controls
+- Live waits for the saved targets instead of showing an empty list first
 - Shaders no longer rely on undefined `smoothstep` and `pow` results
 
 ## [0.1.0] - 2026-12-30

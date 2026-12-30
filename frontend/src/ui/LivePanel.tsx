@@ -8,7 +8,7 @@ const INTERVALS = [1, 2, 5, 10, 30, 60];
 
 export function LivePanel() {
   const store = useStore();
-  const { backend, targets, runningId, busy } = useAppState();
+  const { backend, targets, targetsLoaded, runningId, busy } = useAppState();
   const [skipped, setSkipped] = useState<ReadonlySet<string>>(new Set());
 
   if (backend === 'offline') {
@@ -27,6 +27,15 @@ export function LivePanel() {
         <button className="secondary wide" disabled={busy} onClick={() => void store.stopMonitoring()}>
           Stop measuring
         </button>
+      </section>
+    );
+  }
+
+  if (!targetsLoaded) {
+    return (
+      <section aria-labelledby="live-title">
+        <h2 id="live-title">Your targets</h2>
+        <p className="hint">Loading…</p>
       </section>
     );
   }

@@ -49,6 +49,8 @@ export interface AppState {
   backend: 'connecting' | 'online' | 'offline';
   /** Targets the user has configured, whether or not they are being measured. */
   targets: Target[];
+  /** False until the service has answered: an empty list means nothing before that. */
+  targetsLoaded: boolean;
   /** The session being recorded, if any. It may differ from what is in the tank. */
   runningId: string | null;
   busy: boolean;
@@ -132,6 +134,7 @@ export class AppStore {
       guide: localStorage.getItem(GUIDE_KEY) === 'done' ? null : 'intro',
       backend: ONLINE_DEMO ? 'offline' : 'connecting',
       targets: [],
+      targetsLoaded: false,
       runningId: null,
       busy: false,
       sessions: null,
@@ -275,6 +278,7 @@ export class AppStore {
   private async loadTargets(): Promise<void> {
     const targets = await this.attempt(api.targets);
     if (targets) this.setTargets(targets);
+    this.set({ targetsLoaded: true });
   }
 
   private setTargets(targets: Target[]): void {
