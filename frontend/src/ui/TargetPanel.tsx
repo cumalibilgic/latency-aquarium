@@ -24,7 +24,9 @@ function TargetList() {
   const { session, clock } = useAppState().view;
   return (
     <section className="targets" aria-labelledby="targets-title">
-      <h2 id="targets-title">In the tank</h2>
+      <h2 id="targets-title">
+        In the tank <TankSummary />
+      </h2>
       <ul>
         {session.series.map((series) => {
           const { condition, sample } = series.stateAt(clock.position, session.durationMs);
@@ -55,6 +57,17 @@ function TargetList() {
       </ul>
     </section>
   );
+}
+
+/** One glance before the details: how many targets need attention right now. */
+function TankSummary() {
+  const { session, clock } = useAppState().view;
+  if (session.durationMs === 0) return null;
+  const conditions = session.series.map((s) => s.stateAt(clock.position, session.durationMs).condition);
+  const trouble = conditions.filter((c) => c === 'offline' || c === 'high' || c === 'elevated').length;
+  const silent = conditions.filter((c) => c === 'nodata').length;
+  const parts = [trouble && `${trouble} in trouble`, silent && `${silent} without data`].filter(Boolean);
+  return <span className="count">{parts.join(', ') || (conditions.includes('waiting') ? '' : 'All well')}</span>;
 }
 
 function TargetDetails({ series }: { series: TargetSeries }) {

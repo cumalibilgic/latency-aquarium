@@ -904,31 +904,36 @@ a.primary:hover {
 /* Side panel */
 .scenarios {
   display: grid;
-  gap: 2px;
-  margin: 8px -10px 0;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin-top: 10px;
 }
 .scenarios button {
-  position: relative;
-  display: grid;
   width: 100%;
-  gap: 1px;
-  padding: 8px 12px 9px;
-  text-align: left;
+  height: 100%;
+  padding: 7px 10px;
   border-radius: 9px;
-}
-.scenarios strong {
-  font-weight: 600;
+  font-size: 0.93rem;
+  font-weight: 560;
+  line-height: 1.25;
+  background: var(--raised);
 }
 .scenarios button:hover {
-  background: var(--raised);
+  background: var(--raised-hover);
 }
 .scenarios button[aria-pressed='true'] {
   background: var(--aqua-soft);
-  box-shadow: inset 0 0 0 1px rgb(98 211 202 / 0.42);
+  box-shadow: inset 0 0 0 1px rgb(98 211 202 / 0.5);
 }
-.scenarios span {
-  font-size: 0.87rem;
-  color: var(--ink-soft);
+.demo-next > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+.demo-next .icon {
+  width: 15px;
+  height: 15px;
 }
 .targets ul {
   margin: 6px -10px 0;
@@ -940,9 +945,9 @@ a.primary:hover {
   display: grid;
   grid-template-columns: 13px 1fr auto;
   align-items: center;
-  gap: 1px 10px;
+  gap: 0 10px;
   width: 100%;
-  padding: 8px 10px;
+  padding: 6px 10px 7px;
   text-align: left;
 }
 .targets button:hover {
@@ -961,6 +966,19 @@ a.primary:hover {
 .target-value {
   font-weight: 640;
   font-variant-numeric: tabular-nums;
+}
+/* Trouble stands out, calm rows step back. */
+.targets [data-condition='elevated'] .target-value {
+  color: #ffd166;
+}
+.targets [data-condition='high'] .target-value {
+  color: #ffab6e;
+}
+.targets [data-condition='offline'] .target-condition {
+  color: #ff9ba8;
+}
+.targets [data-condition='steady'] .target-value {
+  font-weight: 540;
 }
 .target-condition {
   grid-column: 2;
@@ -1301,9 +1319,12 @@ a.primary:hover {
   text-align: left;
   font-size: 0.93rem;
 }
-.problems button:hover,
-.problems button[aria-current] {
+.problems button:hover {
   background: var(--raised);
+}
+.problems button[aria-current] {
+  border-radius: 0 9px 9px 0;
+  box-shadow: inset 2px 0 var(--aqua);
 }
 .problem-time {
   color: var(--ink-soft);

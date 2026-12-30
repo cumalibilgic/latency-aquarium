@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { AquariumView } from '../aquarium/view';
 import { AppStore, type Mode } from '../state/store';
 import { CinemaBar } from './CinemaBar';
-import { DemoPanel } from './DemoPanel';
+import { DemoNext, DemoPanel } from './DemoPanel';
 import { HistoryPanel } from './HistoryPanel';
 import { StoreContext, useAppState, useStore } from './hooks';
 import { LivePanel } from './LivePanel';
@@ -44,6 +44,7 @@ function Shell() {
         {!selectedId && mode === 'history' && <HistoryPanel />}
         {(selectedId || view.session.durationMs > 0) && <TargetPanel engine={engine} />}
         {!selectedId && <ProblemList engine={engine} />}
+        {!selectedId && mode === 'demo' && <DemoNext />}
       </aside>
     </div>
   );
