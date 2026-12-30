@@ -69,7 +69,9 @@ function useShortcuts(engine: AquariumView | null): void {
     const onKey = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement;
       if (event.key === 'Escape') {
-        if (store.getState().cinematic) store.setCinematic(false);
+        const { cinematic, selectedId, guide } = store.getState();
+        if (cinematic) store.setCinematic(false);
+        else if (selectedId === null && guide !== null) store.endGuide();
         else store.select(null);
       }
       const typing = target.closest('input:not([type=range]), select, dialog');

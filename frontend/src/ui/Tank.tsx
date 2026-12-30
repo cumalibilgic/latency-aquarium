@@ -257,8 +257,10 @@ function StillnessHint() {
 }
 
 function Caption({ engine }: { engine: AquariumView | null }) {
-  const { view, scenario } = useAppState();
+  const { view, scenario, guide } = useAppState();
   useSlowTick(engine);
+  // The introduction says the same, at more length.
+  if (guide === 'intro') return null;
   const text = captionAt(scenario, view.clock.position);
   return (
     <p className="tank-caption" key={text}>

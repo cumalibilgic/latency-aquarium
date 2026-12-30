@@ -43,6 +43,8 @@ export interface AppState {
   reducedMotion: boolean;
   /** True until the user picks a side; then their choice wins over the system's. */
   motionFromSystem: boolean;
+  /** The introduction for a first visit: `intro`, then the problem it led to. */
+  guide: 'intro' | Issue | null;
   /** Whether the local service is reachable; `connecting` until the first answer. */
   backend: 'connecting' | 'online' | 'offline';
   /** Targets the user has configured, whether or not they are being measured. */
@@ -82,6 +84,7 @@ function demoView(id: ScenarioId): View {
   return { origin: 'demo', session, clock };
 }
 
+const GUIDE_KEY = 'latency-aquarium:guide';
 const MOTION_KEY = 'latency-aquarium:reduced-motion';
 
 function initialReducedMotion(): boolean {
@@ -126,6 +129,7 @@ export class AppStore {
       activeQuality: 'high',
       reducedMotion: initialReducedMotion(),
       motionFromSystem: localStorage.getItem(MOTION_KEY) === null,
+      guide: localStorage.getItem(GUIDE_KEY) === 'done' ? null : 'intro',
       backend: ONLINE_DEMO ? 'offline' : 'connecting',
       targets: [],
       runningId: null,
@@ -148,6 +152,8 @@ export class AppStore {
   }
 
   protected show(view: View, patch: Partial<AppState> = {}): void {
+    // Its second step describes a moment of the tank that is leaving.
+    if (this.state.guide !== 'intro') patch = { guide: null, ...patch };
     const keep = view.session.seriesFor(this.state.selectedId ?? '') !== undefined;
     this.set({
       view,
@@ -209,6 +215,30 @@ export class AppStore {
 
   notify(notice: AppState['notice']): void {
     this.set({ notice });
+  }
+
+  /** Show the introduction again, in a scenario that has a problem to find. */
+  startGuide(): void {
+    if (this.state.view.origin !== 'demo' || this.issues().length === 0) this.startScenario('spike');
+    else this.reset();
+    if (!this.state.view.clock.playing) this.togglePlay();
+    this.set({ guide: 'intro' });
+  }
+
+  /** Closing it, or having found a problem, is enough to never see it again unasked. */
+  endGuide(): void {
+    localStorage.setItem(GUIDE_KEY, 'done');
+    this.set({ guide: null });
+  }
+
+  /** Play from the start of a problem. The introduction follows along. */
+  openIssue(issue: Issue): void {
+    const { guide, view } = this.state;
+    if (guide !== null && view.origin === 'demo') {
+      localStorage.setItem(GUIDE_KEY, 'done');
+      this.set({ guide: guide === 'intro' ? issue : null });
+    }
+    this.seek(issue.from);
   }
 
   // Local service. Nothing here runs until Live or History is opened.
@@ -397,10 +427,17 @@ export class AppStore {
 
   /** Jump to the start of the previous or next stretch of trouble. */
   seekIssue(direction: 1 | -1): void {
-    const { position, followingLive } = this.state.view.clock;
-    const starts = this.issues().map((issue) => issue.from);
-    const target = adjacentStart(starts, position, direction, followingLive);
-    if (target !== undefined) this.seek(target);
+    const issue = this.adjacentIssue(direction);
+    if (issue) this.openIssue(issue);
+  }
+
+  /** What `seekIssue` would open. After the last problem of a finished session comes the first one. */
+  adjacentIssue(direction: 1 | -1): Issue | undefined {
+    const { position, followingLive, live } = this.state.view.clock;
+    const issues = this.issues();
+    const start = adjacentStart(issues.map((issue) => issue.from), position, direction, followingLive);
+    if (start !== undefined) return issues.find((issue) => issue.from === start);
+    return direction > 0 && !live ? issues[0] : undefined;
   }
 
   issues(): Issue[] {
