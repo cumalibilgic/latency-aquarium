@@ -305,6 +305,8 @@ test('the 3D picture and clip show the scene and keep names private', async ({ p
   await page.getByLabel('Session file').setInputFiles({
     name: 's.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(session)),
   });
+  // Reading the file takes a moment; until then the six demo fish are still there.
+  await expect(page.locator('.fish-labels button')).toHaveCount(1);
   await expect(page.locator('.fish-labels button')).toContainText('Secret NAS');
   await page.getByRole('button', { name: 'Share' }).click();
 
