@@ -28,7 +28,7 @@ import type {
 import { CameraRig } from './camera';
 import { Caustics } from './caustics';
 import { buildFishModel, Fish3D, type FishModel } from './fish/fish';
-import { paintSkin } from './fish/skin';
+import { createSkin } from './fish/skin';
 import { settleSchool, stepSchool, type Volume } from './fish/swim';
 import { layoutLabels } from './labels';
 import { Particles } from './particles';
@@ -75,6 +75,10 @@ export class AquariumEngine3D implements AquariumView3D {
   private environment: WebGLRenderTarget | null = null;
   private readonly models = new Map<number, FishModel>();
   private fish: Fish3D[] = [];
+  private unpainted: FishModel[] = [];
+  /** False until the shaders have compiled. Nothing is drawn and no data time passes before. */
+  private ready = false;
+  private compiling = false;
   private session: SessionData | null = null;
   private clock: PlaybackClock | null = null;
   private seen: number[] = [];
@@ -188,8 +192,7 @@ export class AquariumEngine3D implements AquariumView3D {
     for (const model of this.models.values()) {
       model.body.dispose();
       model.fins.dispose();
-      model.skin.color.dispose();
-      model.skin.relief.dispose();
+      model.skin.dispose();
     }
     this.models.clear();
     this.reef.dispose();
@@ -256,6 +259,8 @@ export class AquariumEngine3D implements AquariumView3D {
       }
       this.fish = session.targets.map((t, i) => new Fish3D(t.id, i, session.targets.length, this.model(i), this.water));
       for (const f of this.fish) this.scene.add(f.group);
+      if (this.ready) this.paintSkins();
+      else this.compiling = false;
       this.layout();
       this.readConditions();
       settleSchool(this.swimmers, this.volume);
@@ -273,10 +278,37 @@ export class AquariumEngine3D implements AquariumView3D {
   private model(index: number): FishModel {
     let model = this.models.get(index);
     if (!model) {
-      model = buildFishModel(index, (species, hue) => paintSkin(this.renderer, species, hue));
+      model = buildFishModel(index, (species, hue) => createSkin(this.renderer, species, hue));
       this.models.set(index, model);
+      this.unpainted.push(model);
     }
     return model;
+  }
+
+  private paintSkins(): void {
+    for (const model of this.unpainted) model.skin.paint();
+    this.unpainted = [];
+  }
+
+  /** Waits for the graphics driver, which compiles on threads of its own. */
+  private prepared(): boolean {
+    if (this.ready) return true;
+    if (!this.session) return false;
+    // Only now: the settings that arrive with the session replace some shaders.
+    if (!this.compiling) {
+      this.compiling = true;
+      this.post.compile(this.renderer, this.scene, this.rig.camera);
+    }
+    // Missing from the published types, but what Three.js itself polls in compileAsync().
+    const programs = (this.renderer.info.programs ?? []) as unknown as { isReady(): boolean }[];
+    if (!programs.every((program) => program.isReady())) return false;
+    this.becomeReady();
+    return true;
+  }
+
+  private becomeReady(): void {
+    this.ready = true;
+    this.paintSkins();
   }
 
   setReducedMotion(on: boolean): void {
@@ -410,6 +442,7 @@ export class AquariumEngine3D implements AquariumView3D {
     this.raf = requestAnimationFrame(this.frame);
     const elapsed = this.last ? now - this.last : 16;
     this.last = now;
+    if (!this.prepared()) return;
     this.clock?.tick(elapsed);
     for (const listener of this.frameListeners) listener();
     // Playback goes on while the tank is scrolled away; drawing does not.
@@ -459,6 +492,7 @@ export class AquariumEngine3D implements AquariumView3D {
   }
 
   private draw(dt: number): void {
+    if (!this.ready) return;
     this.water.uTime.value = this.waterTime;
     for (const f of this.fish) {
       f.apply(f.id === this.selectedId ? 1 : f.id === this.hoveredId ? 0.6 : 0, dt || 1);
@@ -533,6 +567,7 @@ export class AquariumEngine3D implements AquariumView3D {
    * drawing buffer is still intact then, so it never has to be preserved.
    */
   snapshot(overlay: ExportOverlay): HTMLCanvasElement {
+    if (!this.ready) this.becomeReady();
     const picture = this.surfaceFor(PICTURE_LONG_EDGE);
     const { width, height } = this;
     this.applyPixels(width, height, Math.min(picture.width / this.rig.free.width, 3));

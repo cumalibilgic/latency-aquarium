@@ -28,10 +28,10 @@ export function tint(species: Species3D, hue: number): Species3D {
   };
 }
 
-export function buildFishModel(index: number, paint: (species: Species3D, hue: number) => Skin): FishModel {
+export function buildFishModel(index: number, createSkin: (species: Species3D, hue: number) => Skin): FishModel {
   const { species, hue } = species3dFor(index);
   const tinted = tint(species, hue);
-  return { species: tinted, body: buildBody(tinted), fins: buildFins(tinted), skin: paint(species, hue) };
+  return { species: tinted, body: buildBody(tinted), fins: buildFins(tinted), skin: createSkin(species, hue) };
 }
 
 /** One swimmer and the meshes that show it. */

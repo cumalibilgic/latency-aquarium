@@ -135,7 +135,7 @@ export class Post {
     this.camera.matrixAutoUpdate = this.camera.matrixWorldAutoUpdate = false;
     this.scene.add(this.quad);
     this.target = this.createTarget();
-    this.setProfile(profile);
+    this.build();
   }
 
   private createTarget(): WebGLRenderTarget {
@@ -147,7 +147,13 @@ export class Post {
   }
 
   setProfile(profile: QualityProfile): void {
+    if (profile === this.profile) return;
     this.profile = profile;
+    this.build();
+  }
+
+  private build(): void {
+    const { profile } = this;
     this.target.depthTexture?.dispose();
     this.target.dispose();
     this.target = this.createTarget();
@@ -186,6 +192,20 @@ export class Post {
       this.shafts.setSize(Math.ceil(width / 2), Math.ceil(height / 2));
       this.composite.uniforms.uShaftSize!.value.set(this.shafts.width, this.shafts.height);
     }
+  }
+
+  /** Start compiling every shader of a frame without waiting for any of them. */
+  compile(renderer: WebGLRenderer, world: Scene, camera: PerspectiveCamera): void {
+    renderer.setRenderTarget(this.target);
+    renderer.compile(world, camera);
+    if (this.shafts && this.shaftMaterial) {
+      this.quad.material = this.shaftMaterial;
+      renderer.setRenderTarget(this.shafts);
+      renderer.compile(this.scene, this.camera);
+    }
+    this.quad.material = this.composite;
+    renderer.setRenderTarget(null);
+    renderer.compile(this.scene, this.camera);
   }
 
   render(renderer: WebGLRenderer, world: Scene, camera: PerspectiveCamera): void {

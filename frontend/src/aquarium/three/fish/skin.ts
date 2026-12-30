@@ -204,15 +204,19 @@ const FRAGMENT = /* glsl */ `
 export interface Skin {
   color: WebGLRenderTarget;
   relief: WebGLRenderTarget;
+  /** Fill both textures. Call it once, as soon as the shaders have compiled. */
+  paint(): void;
+  dispose(): void;
 }
 
 const SIZE = { width: 1024, height: 720 };
 
-export function paintSkin(renderer: WebGLRenderer, species: Species3D, hue: number): Skin {
-  const scene = new Scene();
+/** Starts compiling the shaders, so that several skins can compile side by side. */
+export function createSkin(renderer: WebGLRenderer, species: Species3D, hue: number): Skin {
   const camera = new OrthographicCamera(-0.5, 0.5, 0.5, -0.5, 0, 1);
   const geometry = new PlaneGeometry(1, 1);
-  const bake = (relief: boolean): WebGLRenderTarget => {
+  const prepare = (relief: boolean) => {
+    const scene = new Scene();
     const target = new WebGLRenderTarget(SIZE.width, SIZE.height, {
       depthBuffer: false,
       generateMipmaps: true,
@@ -235,18 +239,31 @@ export function paintSkin(renderer: WebGLRenderer, species: Species3D, hue: numb
       depthTest: false,
       depthWrite: false,
     });
-    const mesh = new Mesh(geometry, material);
-    scene.add(mesh);
+    scene.add(new Mesh(geometry, material));
     renderer.setRenderTarget(target);
-    renderer.render(scene, camera);
+    renderer.compile(scene, camera);
     renderer.setRenderTarget(null);
-    scene.remove(mesh);
-    material.dispose();
-    return target;
+    return { target, scene, material };
   };
-  const skin = { color: bake(false), relief: bake(true) };
-  geometry.dispose();
-  return skin;
+  const layers = [prepare(false), prepare(true)] as const;
+  return {
+    color: layers[0].target,
+    relief: layers[1].target,
+    paint() {
+      for (const { target, scene } of layers) {
+        renderer.setRenderTarget(target);
+        renderer.render(scene, camera);
+      }
+      renderer.setRenderTarget(null);
+    },
+    dispose() {
+      for (const { target, material } of layers) {
+        target.dispose();
+        material.dispose();
+      }
+      geometry.dispose();
+    },
+  };
 }
 
 /** The same hue shift for colours that live in the geometry. */

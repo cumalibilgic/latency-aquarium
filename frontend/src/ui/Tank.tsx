@@ -102,8 +102,12 @@ function TankCanvas({ engine, onEngine }: Props) {
       (ready) => {
         if (cancelled) return ready.dispose();
         created = ready;
-        setStatus('ready');
         onEngine(ready);
+        if (ready.kind === '2d') return setStatus('ready');
+        const stop = ready.onDrawn(() => {
+          stop();
+          setStatus('ready');
+        });
       },
       (error: unknown) => {
         if (cancelled) return;
