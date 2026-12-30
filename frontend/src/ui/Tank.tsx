@@ -59,6 +59,7 @@ export function Tank({ engine, onEngine }: Props) {
       </div>
       <div className="stage" ref={overlay}>
         <Badge />
+        <StillnessHint />
         {view.session.targets.length === 0 && (
           <p className="tank-empty">
             {ONLINE_DEMO
@@ -233,6 +234,24 @@ function Badge() {
               ? 'Opened from a file, simulated data'
               : detail}
       </span>
+    </div>
+  );
+}
+
+/** A tank that stands still looks broken, unless it says why. Either answer is remembered. */
+function StillnessHint() {
+  const store = useStore();
+  const { reducedMotion, motionFromSystem } = useAppState();
+  if (!reducedMotion || !motionFromSystem) return null;
+  return (
+    <div className="stillness" role="status">
+      <p>The fish rest because animations are off in your system settings.</p>
+      <button className="primary" onClick={() => store.setReducedMotion(false)}>
+        Turn motion on
+      </button>
+      <button className="quiet" onClick={() => store.setReducedMotion(true)}>
+        Keep still
+      </button>
     </div>
   );
 }

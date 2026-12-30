@@ -449,6 +449,25 @@ a.primary:hover {
   background: #b5cdf3;
   color: #07183a;
 }
+.stillness {
+  position: absolute;
+  top: 48px;
+  left: var(--gutter);
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  max-width: min(350px, calc(100% - 86px));
+  padding: 12px 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: 12px;
+  background: var(--solid);
+  pointer-events: auto;
+}
+.stillness p {
+  flex-basis: 100%;
+}
 .tank-caption {
   position: absolute;
   left: var(--gutter);
@@ -462,7 +481,7 @@ a.primary:hover {
   text-shadow: 0 1px 18px rgb(2 9 17 / 0.95), 0 0 5px rgb(2 9 17 / 0.75);
   animation: rise 0.5s ease-out;
 }
-[data-renderer='2d'] :is(.tank-badge, .tank-caption) {
+[data-renderer='2d'] :is(.tank-badge, .tank-caption, .stillness) {
   left: 16px;
 }
 [data-renderer='2d'] .tank-badge {
@@ -526,7 +545,7 @@ a.primary:hover {
 .app[data-cinematic='true'] .stage {
   margin: 0;
 }
-.app[data-cinematic='true'] :is(.camera-tools, .tank-caption) {
+.app[data-cinematic='true'] :is(.camera-tools, .tank-caption, .stillness) {
   display: none;
 }
 .app[data-cinematic='true'] .tank-badge {
@@ -1166,6 +1185,9 @@ a.primary:hover {
   }
   .tank-badge {
     top: 12px;
+    left: 16px;
+  }
+  .stillness {
     left: 16px;
   }
   .tank-caption,
