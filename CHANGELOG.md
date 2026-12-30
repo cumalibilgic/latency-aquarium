@@ -5,6 +5,8 @@ This project follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) an
 
 ## Unreleased
 
+## [0.1.0] - 2026-12-30
+
 ### Added
 
 - 3D aquarium in Three.js: six procedural fish species, reef, caustics, light shafts, bubbles
@@ -24,3 +26,5 @@ This project follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) an
 - List of problems as text, and N and P shortcuts to move between them
 - Online demo on GitHub Pages
 - PowerShell scripts for setup, start, development and checks
+
+[0.1.0]: https://github.com/cumalibilgic/latency-aquarium/releases/tag/v0.1.0
