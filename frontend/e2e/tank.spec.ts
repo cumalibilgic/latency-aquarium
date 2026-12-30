@@ -177,7 +177,7 @@ test('a click on a fish selects it and flies to it; reset goes back', async ({ p
   await openView(page);
   await page.getByRole('switch', { name: 'Reduce motion' }).check();
   await page.keyboard.press('Escape');
-  await page.waitForTimeout(700);
+  await frames(page);
   const wide = await boxes(page);
   const canvas = page.locator('.tank canvas');
   let found = false;
@@ -207,12 +207,14 @@ test('zoom has limits and can be reset', async ({ page }) => {
   await openView(page);
   await page.getByRole('switch', { name: 'Reduce motion' }).check();
   await page.keyboard.press('Escape');
-  await page.waitForTimeout(700);
+  await page.getByRole('button', { name: 'Pause' }).click();
+  // The fish take their resting places with the next drawn frame.
+  await frames(page);
   const home = await spread(page);
   await page.getByRole('button', { name: 'Zoom out' }).click();
   await expect.poll(() => spread(page)).toBeLessThan(home - 10);
   for (let i = 0; i < 12; i++) await page.keyboard.press('-');
-  await page.waitForTimeout(700);
+  await frames(page);
   expect(await spread(page)).toBeGreaterThan(home * 0.5);
   await page.getByRole('button', { name: 'Reset camera' }).click();
   await expect.poll(async () => Math.abs((await spread(page)) - home)).toBeLessThan(3);
