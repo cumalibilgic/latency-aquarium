@@ -18,7 +18,8 @@ test('leads a first visit to a problem with the keyboard alone, then stays away'
   await page.getByRole('button', { name: 'Show me a problem' }).focus();
   await page.keyboard.press('Enter');
   await expect(guide(page)).toContainText('Database slows down');
-  expect(await position(page)).toBeGreaterThanOrEqual(9_000);
+  // The slider follows with the next drawn frame.
+  await expect.poll(() => position(page)).toBeGreaterThanOrEqual(9_000);
   await expect(page.getByRole('button', { name: 'Got it' })).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(guide(page)).toBeHidden();
@@ -63,6 +64,8 @@ test('next problem says where it goes, and starts over after the last one', asyn
     const announced = await next(page).locator('span').textContent();
     await next(page).click();
     await expect(page.getByLabel('Position', { exact: true })).toContainText(announced!);
+    const [minutes, seconds] = announced!.split(':').map(Number);
+    await expect.poll(async () => Math.floor((await position(page)) / 1000)).toBe(minutes! * 60 + seconds!);
     starts.push(await position(page));
   }
   expect(starts[1]).toBeGreaterThan(starts[0]!);
