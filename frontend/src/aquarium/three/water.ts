@@ -24,10 +24,10 @@ export function createWaterUniforms(): WaterUniforms {
     uCaustics: { value: null },
     uCausticStrength: { value: 1 },
     // Water close to the camera is treated as clear, like looking through the glass.
-    uClear: { value: 10 },
+    uClear: { value: 11.5 },
     uDeep: { value: new Color(0.0012, 0.009, 0.026) },
-    uMid: { value: new Color(0.0035, 0.044, 0.088) },
-    uLight: { value: new Color(0.032, 0.235, 0.31) },
+    uMid: { value: new Color(0.002, 0.03, 0.066) },
+    uLight: { value: new Color(0.022, 0.18, 0.255) },
   };
 }
 
@@ -60,7 +60,7 @@ export const WATER_GLSL = /* glsl */ `
     float d = length(ray);
     vec3 dir = ray / d;
     d = max(0.0, d - uClear);
-    float haze = 1.0 - exp(-d * 0.05);
+    float haze = 1.0 - exp(-d * 0.058);
     return color * exp(-d * vec3(0.062, 0.018, 0.012)) * (1.0 - haze) + waterTint(dir) * haze;
   }
 
@@ -71,7 +71,7 @@ export const WATER_GLSL = /* glsl */ `
     float a = texture2D(uCaustics, q).r;
     float b = texture2D(uCaustics, q.yx * 0.61 + 0.37).r;
     float pattern = 0.62 * a + 0.38 * b;
-    return mix(1.0, 0.42 + 0.72 * pattern, uCausticStrength) * exp(-depth * 0.045) * 1.35;
+    return mix(1.0, 0.42 + 0.72 * pattern, uCausticStrength) * exp(-depth * 0.078) * 1.42;
   }
 `;
 

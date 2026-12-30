@@ -49,7 +49,7 @@ const SHAFTS = /* glsl */ `
       vec2 q = (p.xz + uSun.xz * (below / uSun.y)) / ${CAUSTIC_TILE.toFixed(1)};
       float a = textureLod(uCaustics, q * 0.34, 3.2).r;
       float b = textureLod(uCaustics, q * 0.81 + 0.4, 3.6).r;
-      float beam = smoothstep(0.92, 2.1, a * 0.72 + b * 0.42);
+      float beam = smoothstep(1.0, 2.2, a * 0.72 + b * 0.42);
       light += beam * exp(-below * 0.17) * exp(-t * 0.035) * smoothstep(2.0, 7.0, t);
     }
     gl_FragColor = vec4(light * stride, 0.0, 0.0, 1.0);
@@ -86,7 +86,7 @@ const COMPOSITE = /* glsl */ `
       for (int j = -2; j <= 2; j++)
         for (int i = -1; i <= 1; i++)
           light += texture2D(tShafts, uv + vec2(float(i), float(j)) * 1.4 / uShaftSize).r;
-      color += vec3(0.32, 0.86, 0.9) * light / 15.0 * 0.075;
+      color += vec3(0.24, 0.78, 0.88) * light / 15.0 * 0.06;
     #endif
 
     color = film(color * 1.28);
@@ -95,7 +95,7 @@ const COMPOSITE = /* glsl */ `
     color = mix(color, color * vec3(0.9, 1.0, 1.08), 1.0 - smoothstep(0.0, 0.45, luma));
     color = mix(vec3(luma), color, 1.08);
     float corner = length((vUv - 0.5) * vec2(1.0, 0.9));
-    color *= 1.0 - 0.42 * smoothstep(0.38, 0.85, corner);
+    color *= 1.0 - 0.5 * smoothstep(0.34, 0.85, corner);
     color = pow(max(color, 0.0), vec3(1.0 / 2.2));
     gl_FragColor = vec4(color + (hash(gl_FragCoord.xy) - 0.5) / 255.0, 1.0);
   }

@@ -120,7 +120,7 @@ export class Plants {
           transformed.z += bend * 0.6 * cos(wind * 0.8 + aSway.x);`,
         fragmentHead: 'varying float vTall;',
         fragmentColor: 'diffuseColor.rgb *= mix(0.32, 1.15, vTall);',
-        fragmentLight: 'outgoingLight += diffuseColor.rgb * sunlight * vec3(0.42, 0.5, 0.26);',
+        fragmentLight: 'outgoingLight += diffuseColor.rgb * sunlight * vec3(0.3, 0.34, 0.16);',
       });
 
     const plant = (geometry: BufferGeometry, patches: readonly Patch[], kind: 'grass' | 'kelp') => {
@@ -134,8 +134,8 @@ export class Plants {
         const j = Math.floor(random() * (i + 1));
         [spots[i], spots[j]] = [spots[j]!, spots[i]!];
       }
-      const dark = new Color(kind === 'grass' ? '#3f7a2c' : '#4d6a22');
-      const light = new Color(kind === 'grass' ? '#9ccf5a' : '#a9a044');
+      const dark = new Color(kind === 'grass' ? '#2f5a26' : '#3e541d');
+      const light = new Color(kind === 'grass' ? '#7f9c46' : '#8c8238');
       spots.forEach((p, i) => {
         const a = random() * Math.PI * 2;
         const r = Math.sqrt(random()) * p.radius;
@@ -145,7 +145,7 @@ export class Plants {
         dummy.position.y -= 0.06;
         const height = p.height * (0.55 + random() * 0.55);
         dummy.rotation.set((random() - 0.5) * 0.24, random() * Math.PI * 2, (random() - 0.5) * 0.24);
-        const wide = kind === 'grass' ? 0.1 + random() * 0.055 : height * (0.8 + random() * 0.4);
+        const wide = kind === 'grass' ? 0.075 + random() * 0.04 : height * (0.8 + random() * 0.4);
         dummy.scale.set(wide, height, wide);
         dummy.updateMatrix();
         mesh.setMatrixAt(i, dummy.matrix);

@@ -175,7 +175,7 @@ export function buildSand(detail: Texture, water: WaterUniforms): Mesh {
     fragmentHead: DETAIL_HEAD,
     fragmentColor: /* glsl */ `
       ${SAMPLE_DETAIL}
-      vec3 sand = mix(vec3(0.33, 0.28, 0.2), vec3(0.66, 0.58, 0.44), detail.b);
+      vec3 sand = mix(vec3(0.27, 0.225, 0.16), vec3(0.56, 0.485, 0.36), detail.b);
       float grain = texture2D(uDetail, vWaterPos.xz * 1.7).a;
       sand *= 0.8 + 0.4 * grain;
       sand = mix(sand, vec3(0.2, 0.18, 0.15), smoothstep(0.6, 0.82, broad.b) * 0.35);

@@ -139,9 +139,10 @@ const FRAGMENT = /* glsl */ `
       vec3 violet = mix(srgb(120.0, 32.0, 206.0), srgb(196.0, 70.0, 224.0), smoothstep(0.4, -0.9, v));
       violet = mix(violet, srgb(78.0, 18.0, 158.0), smoothstep(0.4, 1.0, v));
       vec3 gold = mix(srgb(255.0, 178.0, 28.0), srgb(255.0, 220.0, 96.0), smoothstep(0.6, -0.8, v));
-      vec2 g = p / (uScale * 1.0);
-      float cell = hash(floor(g));
-      float mixAt = smoothstep(0.44, 0.7, s + (cell - 0.5) * 0.17 - v * 0.03);
+      // Single scales change colour first, following their staggered rows.
+      float row = floor(p.y / (uScale * 0.46));
+      float cell = hash(vec2(floor(p.x / uScale + mod(row, 2.0) * 0.5), row));
+      float mixAt = smoothstep(0.4, 0.74, s + (cell - 0.5) * 0.1 + (noise(p * 30.0) - 0.5) * 0.08 - v * 0.03);
       c = mix(violet, gold, mixAt);
       float streak = smoothstep(0.009, 0.002, abs(y - 0.036 - (s - 0.13) * 0.5)) * step(0.02, s) * step(s, 0.24);
       c = mix(c, srgb(24.0, 8.0, 48.0), streak * 0.9);
@@ -170,7 +171,7 @@ const FRAGMENT = /* glsl */ `
 
     vec2 scale = scales(p);
     float body = smoothstep(uEye.x + 0.05, uEye.x + 0.17, s);
-    c *= 1.0 - 0.3 * scale.y * body;
+    c *= 1.0 - 0.2 * scale.y * body;
     c *= 0.86 + 0.28 * grain;
     // Darker along the back, paler below: how most fish hide in open water.
     c *= mix(1.0, 0.72, smoothstep(0.45, 1.0, v));

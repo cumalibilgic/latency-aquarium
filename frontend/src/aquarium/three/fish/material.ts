@@ -114,7 +114,7 @@ const STATE_GLSL = /* glsl */ `
 /** Shared ending: selection rim, and the see-through outline that means "no data". */
 const STATE_LIGHT = /* glsl */ `
   float rim = pow(1.0 - clamp(abs(dot(normal, geometryViewDir)), 0.0, 1.0), 2.4);
-  outgoingLight += vec3(0.16, 0.72, 0.74) * rim * (0.1 + uGlow * 1.15);
+  outgoingLight += vec3(0.16, 0.72, 0.74) * rim * (0.05 + uGlow * 0.42);
   outgoingLight = mix(outgoingLight, vec3(0.3, 0.62, 0.74) * (0.1 + 0.95 * rim), uGhost);
 `;
 
@@ -195,12 +195,14 @@ export function createFishMaterials(species: Species3D, skin: Skin, water: Water
         float ray = smoothstep(0.35, 0.95, across);
         float detail = 1.0 - smoothstep(0.25, 0.7, fwidth(branch));
         ray = mix(0.45, ray, detail);
-        float ragged = 0.03 * sin(vFin.x * 6.2831) * detail;
+        float ragged = 0.012 * sin(vFin.x * 6.2831) * detail;
         float edge = smoothstep(1.0 - uFin.x - 0.03, 1.0 - uFin.x + 0.03, vFin.y + ragged);
         diffuseColor.rgb *= 0.72 + 0.42 * ray;
         diffuseColor.rgb = fade(mix(diffuseColor.rgb, uEdge, edge));
         diffuseColor.a = uFin.y * mix(1.0, 0.62 + 0.38 * ray, smoothstep(0.1, 0.7, vFin.y));
-        diffuseColor.a *= smoothstep(1.0, 0.975, vFin.y + ragged);`,
+        diffuseColor.a *= smoothstep(1.0, 0.97, vFin.y + ragged);
+        // Pectoral fins are the thinnest: mostly clear membrane between fine rays.
+        if (vPart > 3.5 && vPart < 4.5) diffuseColor.a *= 0.42 + 0.4 * ray;`,
       fragmentLight: /* glsl */ `
         ${STATE_LIGHT}
         // Light shines through the membrane.
