@@ -120,6 +120,20 @@ describe('swimming', () => {
     expect(f.look.vitality).toBeGreaterThan(0.9);
   });
 
+  it('alternates between beating and gliding instead of running like a motor', () => {
+    const f = school()[0]!;
+    const efforts: number[] = [];
+    let last = f.effort;
+    let sharpest = 0;
+    swim([f], 60, () => {
+      efforts.push(f.effort);
+      sharpest = Math.max(sharpest, Math.abs(f.effort - last));
+      last = f.effort;
+    });
+    expect(Math.max(...efforts) - Math.min(...efforts)).toBeGreaterThan(0.2);
+    expect(sharpest).toBeLessThan(0.03);
+  });
+
   it('shows missing data differently from a failure', () => {
     expect(LOOK.nodata.ghost).toBe(1);
     expect(LOOK.offline.ghost).toBe(0);

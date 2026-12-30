@@ -116,7 +116,7 @@ export const SPECIES_3D: readonly Species3D[] = [
     tail: { length: 0.31, spread: 0.18, fork: 0.3, streamer: 0.1 },
     pectoral: { s: 0.29, y: -0.03, length: 0.16, fan: 0.6 },
     pelvic: { s: 0.33, length: 0.22, width: 0.035 },
-    fin: { base: '#7a22c9', tip: '#d64fd0', edge: '#ff9ee6', edgeWidth: 0.1, opacity: 0.86 },
+    fin: { base: '#6a26b0', tip: '#b34fc6', edge: '#e6a0dc', edgeWidth: 0.1, opacity: 0.86 },
     tailColor: { base: '#ffc12e', tip: '#ffd968', margin: '#ff9d3a', marginWidth: 0.1 },
     skin: 3,
     scale: 0.0135,

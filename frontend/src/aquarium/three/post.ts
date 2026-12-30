@@ -93,7 +93,7 @@ const COMPOSITE = /* glsl */ `
     // Shadows lean blue, highlights stay neutral.
     float luma = dot(color, vec3(0.2126, 0.7152, 0.0722));
     color = mix(color, color * vec3(0.9, 1.0, 1.08), 1.0 - smoothstep(0.0, 0.45, luma));
-    color = mix(vec3(luma), color, 1.08);
+    color = mix(vec3(luma), color, 1.03);
     float corner = length((vUv - 0.5) * vec2(1.0, 0.9));
     color *= 1.0 - 0.5 * smoothstep(0.34, 0.85, corner);
     color = pow(max(color, 0.0), vec3(1.0 / 2.2));

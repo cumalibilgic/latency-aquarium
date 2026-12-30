@@ -76,7 +76,7 @@ export class Fish3D implements Pickable {
     group.scale.setScalar(s.length);
 
     const { look, species } = s;
-    uniforms.uSwim.value.set(s.phase, look.amplitude * species.swim.amplitude, clamp(s.yawRate * 0.42, -0.5, 0.5), look.spread);
+    uniforms.uSwim.value.set(s.phase, look.amplitude * species.swim.amplitude * s.effort, clamp(s.yawRate * 0.42, -0.5, 0.5), look.spread);
     // Fish that hardly move forward hold their place with the pectoral fins.
     const hover = 1.5 - Math.min(1, look.speed / 0.4) * 0.7;
     uniforms.uStroke.value.set(s.stroke, look.flap * species.swim.flap * hover, -clamp(s.yawRate, -1, 1), 0.34 + 0.3 * look.flap);

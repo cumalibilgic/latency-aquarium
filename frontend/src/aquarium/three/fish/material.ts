@@ -40,8 +40,9 @@ const SWIM_GLSL = /* glsl */ `
 
   /** Sideways offset of the spine in x, its slope in y. */
   vec2 spine(float s, float lag) {
-    float reach = 0.014 + 0.012 * s + 0.078 * s * s;
-    float grow = 0.012 + 0.156 * s;
+    // Quietest just behind the head, which swings a little against the tail.
+    float reach = 0.019 - 0.045 * s + 0.13 * s * s;
+    float grow = -0.045 + 0.26 * s;
     float a = uSwim.x - s * uWave - lag;
     float q = s - 0.36;
     return vec2(
@@ -58,13 +59,15 @@ const SWIM_GLSL = /* glsl */ `
         arm.y *= uSwim.w;
         arm.x -= abs(arm.y) * (1.0 - uSwim.w) * 0.7;
         lag = aFlex * 0.55;
-        arm.z += aFlex * aFlex * 0.012 * sin(uStroke.x * 0.7 + p.x * 17.0);
+        arm.z += aFlex * aFlex * 0.018 * sin(uStroke.x * 0.7 + p.x * 17.0);
       } else if (aPart < 3.5) {
         arm.y *= 0.72 + 0.28 * uSwim.w;
         lag = aFlex * 0.5;
       } else if (aPart < 4.5) {
         float side = sign(aHinge.z);
-        float stroke = sin(uStroke.x - aFlex * 1.25 + (side > 0.0 ? 0.0 : 0.35));
+        float beat = uStroke.x - aFlex * 1.25 + (side > 0.0 ? 0.0 : 0.35);
+        // A quick push back, then a slower return.
+        float stroke = sin(beat + 0.4 * sin(beat));
         float open = uStroke.w + uStroke.y * stroke + max(0.0, uStroke.z * side) * 0.55;
         // Rows back and forth, with the blade tilting through each stroke.
         float c = cos(open), d = sin(open);
@@ -107,6 +110,8 @@ const STATE_GLSL = /* glsl */ `
   uniform float uGlow;
   vec3 fade(vec3 c) {
     float grey = dot(c, vec3(0.3, 0.55, 0.15));
+    // Water takes some colour even from a healthy fish.
+    c = mix(vec3(grey), c, 0.84);
     return mix(vec3(0.5, 0.58, 0.64) * (grey * 0.72 + 0.045), c, uVitality);
   }
 `;
@@ -173,6 +178,10 @@ export function createFishMaterials(species: Species3D, skin: Skin, water: Water
         if (isEye) { normal = nonPerturbedNormal; roughnessFactor = 0.06; }`,
       fragmentLight: /* glsl */ `
         ${STATE_LIGHT}
+        // Scales shimmer where the flank turns away from the viewer.
+        float facing = clamp(abs(dot(normal, geometryViewDir)), 0.0, 1.0);
+        vec3 pearl = 0.6 + 0.4 * cos(6.2832 * (facing * 1.2 + vec3(0.0, 0.33, 0.67)));
+        if (!isEye) outgoingLight += pearl * sunlight * uVitality * (1.0 - uGhost) * 0.07 * (1.0 - facing) * (0.4 + facing);
         // Hatched like the gaps in the timeline.
         float hatch = sin((vMapUv.x * 1.4 + vMapUv.y) * 95.0);
         float soft = max(fwidth(hatch), 1e-3);
@@ -192,7 +201,7 @@ export function createFishMaterials(species: Species3D, skin: Skin, water: Water
         uFin: { value: new Vector2(species.fin.edgeWidth, species.fin.opacity) },
       },
       ...vertex,
-      fragmentHead: `${STATE_GLSL}\nuniform vec3 uEdge;\nuniform vec2 uFin;`,
+      fragmentHead: `${STATE_GLSL}\nuniform vec3 uEdge;\nuniform vec2 uFin;\nbool thin = false;`,
       fragmentColor: /* glsl */ `
         // Rays branch towards the edge, with thin membrane between them.
         float branch = vFin.x * (vFin.y > 0.52 ? 2.0 : 1.0);
@@ -207,11 +216,12 @@ export function createFishMaterials(species: Species3D, skin: Skin, water: Water
         diffuseColor.a = uFin.y * mix(1.0, 0.62 + 0.38 * ray, smoothstep(0.1, 0.7, vFin.y));
         diffuseColor.a *= 1.0 - smoothstep(0.97, 1.0, vFin.y + ragged);
         // Pectoral fins are the thinnest: mostly clear membrane between fine rays.
-        if (vPart > 3.5 && vPart < 4.5) diffuseColor.a *= 0.42 + 0.4 * ray;`,
+        thin = vPart > 3.5 && vPart < 4.5;
+        if (thin) diffuseColor.a *= mix(0.8, 0.12 + 0.6 * ray, smoothstep(0.0, 0.55, vFin.y));`,
       fragmentLight: /* glsl */ `
         ${STATE_LIGHT}
         // Light shines through the membrane.
-        outgoingLight += diffuseColor.rgb * sunlight * 0.3 * (1.0 - uGhost);
+        outgoingLight += diffuseColor.rgb * sunlight * (thin ? 0.12 : 0.3) * (1.0 - uGhost);
         diffuseColor.a *= mix(1.0, 0.55, uGhost);`,
     },
   );

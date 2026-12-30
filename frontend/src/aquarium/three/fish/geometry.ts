@@ -232,13 +232,15 @@ export function buildFins(species: Species3D): BufferGeometry {
       for (let i = 0; i < columns; i++) {
         const a = (i / (columns - 1)) * 2 - 1;
         const angle = a * pectoral.fan - 0.18;
-        const length = pectoral.length * (1 - 0.28 * a * a) * (0.1 + 0.9 * b);
+        // The upper rays lead the stroke and are the longest.
+        const reach = 0.52 + 0.48 * Math.sin(Math.PI * clamp(0.1 + (a + 1) * 0.31, 0, 0.62)) ** 1.6;
+        const length = pectoral.length * 1.12 * reach * (0.06 + 0.94 * b);
         builder.add({
           s: hinge[0] + Math.cos(angle) * length,
           y: hinge[1] + Math.sin(angle) * length,
           z: hinge[2],
           u: a * 6, v: b,
-          part: PART.pectoral, hinge, flex: b, color: blend(0.35 + 0.65 * b),
+          part: PART.pectoral, hinge, flex: b, color: blend(0.2 + 0.5 * b),
         });
       }
     }

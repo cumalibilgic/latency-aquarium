@@ -110,6 +110,9 @@ export class Swimmer {
     this.drop = Math.max(...species.bottom) + species.anal.height * 0.45;
   }
 
+  /** How hard the tail works: fish beat a few times, then glide. */
+  effort = 1;
+
   /** Head, middle and tail spheres stand in for the body when keeping distance. */
   get radius(): number {
     return this.girth * this.length + 0.1;
@@ -137,6 +140,7 @@ export class Swimmer {
     this.yawRate = this.climb = 0;
     this.pushX = this.pushY = this.pushZ = 0;
     this.patience = 0;
+    this.effort = 1;
   }
 
   /** Stay inside a volume that changed size, without a visible jump inside it. */
@@ -205,7 +209,11 @@ export class Swimmer {
     this.roll = damp(this.roll, clamp(-this.yawRate * 0.3, -0.4, 0.4) + look.list, 2, dt);
 
     // Fish surge a little with every tail beat, and brake while turning.
-    const surge = 1 + 0.12 * Math.sin(this.phase * 2);
+    const bout = 0.5 + 0.5 * Math.sin(time * 0.62 * this.tempo + this.bobPhase * 3);
+    const work = 0.72 + 0.36 * bout * bout * (3 - 2 * bout)
+      + 0.3 * clamp(Math.abs(this.yawRate), 0, 1) + 0.35 * clamp(this.climb, 0, 1);
+    this.effort = damp(this.effort, work, 1.6, dt);
+    const surge = (0.86 + 0.15 * this.effort) * (1 + 0.1 * Math.sin(this.phase * 2));
     const forward = speed * surge * (1 - 0.35 * clamp(Math.abs(this.yawRate), 0, 1));
     this.x += (Math.cos(this.yaw) * forward + this.pushX) * dt;
     this.z += (-Math.sin(this.yaw) * forward + this.pushZ) * dt;
@@ -216,8 +224,8 @@ export class Swimmer {
     this.pushZ *= settle;
     this.contain(volume);
 
-    const effort = 1 + 0.35 * clamp(Math.abs(this.yawRate), 0, 1) + 0.4 * clamp(this.climb, 0, 1);
-    this.phase = (this.phase + TAU * look.beat * species.swim.beat * this.tempo * effort * dt) % (TAU * 500);
+    const pace = 0.55 + 0.5 * this.effort;
+    this.phase = (this.phase + TAU * look.beat * species.swim.beat * this.tempo * pace * dt) % (TAU * 500);
     this.stroke = (this.stroke + TAU * (0.55 + look.beat * 0.5) * species.swim.beat * this.tempo * dt) % (TAU * 500);
   }
 

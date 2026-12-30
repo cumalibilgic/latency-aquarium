@@ -137,7 +137,7 @@ const FRAGMENT = /* glsl */ `
       c = mix(c, srgb(226.0, 120.0, 44.0), (1.0 - smoothstep(0.03, 0.09, length(p - vec2(0.1, 0.075)))) * 0.55);
 
     #elif SKIN == 3
-      vec3 violet = mix(srgb(120.0, 32.0, 206.0), srgb(196.0, 70.0, 224.0), 1.0 - smoothstep(-0.9, 0.4, v));
+      vec3 violet = mix(srgb(120.0, 32.0, 206.0), srgb(172.0, 66.0, 206.0), 1.0 - smoothstep(-0.9, 0.4, v));
       violet = mix(violet, srgb(78.0, 18.0, 158.0), smoothstep(0.4, 1.0, v));
       vec3 gold = mix(srgb(255.0, 178.0, 28.0), srgb(255.0, 220.0, 96.0), 1.0 - smoothstep(-0.8, 0.6, v));
       // Single scales change colour first, following their staggered rows.
