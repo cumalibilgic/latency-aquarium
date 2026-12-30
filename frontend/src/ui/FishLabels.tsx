@@ -12,6 +12,11 @@ const GLIDE = 0.14;
  * Names next to the fish, as real buttons above the canvas. React renders the
  * text a few times per second; the engine moves them every frame.
  */
+/** Writing an unchanged attribute would still make the browser work out all styles again. */
+function put(element: HTMLElement, key: 'shown' | 'side', value: string): void {
+  if (element.dataset[key] !== value) element.dataset[key] = value;
+}
+
 export function FishLabels({ engine, area }: { engine: AquariumView3D; area: RefObject<HTMLDivElement | null> }) {
   const store = useStore();
   const { view, selectedId, reducedMotion } = useAppState();
@@ -42,7 +47,7 @@ export function FishLabels({ engine, area }: { engine: AquariumView3D; area: Ref
         const element = elements.get(a.id);
         const inside =
           a.visible && a.x > bounds.left && a.x < free.right - all.left - 10 && a.y > bounds.top - 40 && a.y < bounds.bottom + 40;
-        if (element) element.dataset.shown = String(inside);
+        if (element) put(element, 'shown', String(inside));
         if (!element || !inside) return [];
         return [{ ...a, width: element.offsetWidth, height: element.offsetHeight }];
       });
@@ -60,7 +65,8 @@ export function FishLabels({ engine, area }: { engine: AquariumView3D; area: Ref
       const places = layoutLabels(rects, bounds, corner, ceilings);
       for (const rect of rects) {
         const place = places.get(rect.id)!;
-        elements.get(rect.id)!.dataset.side = sides.get(rect.id);
+        const element = elements.get(rect.id)!;
+        put(element, 'side', sides.get(rect.id)!);
         // Relative to the fish, so a label that changes sides glides there.
         const centre = centres.get(rect.id)!;
         const goal = { x: place.x - centre.x, y: place.y - centre.y };
@@ -70,8 +76,9 @@ export function FishLabels({ engine, area }: { engine: AquariumView3D; area: Ref
         shifts.set(rect.id, shift);
         const half = rect.width / 2;
         const x = Math.max(bounds.left, Math.min(centre.x + shift.x - half, bounds.right - rect.width));
-        elements.get(rect.id)!.style.setProperty('--fish', `${(centre.x - x).toFixed(0)}px`);
-        elements.get(rect.id)!.style.transform = `translate(${x.toFixed(1)}px, ${(centre.y + shift.y).toFixed(1)}px)`;
+        const tail = `${(centre.x - x).toFixed(0)}px`;
+        if (element.style.getPropertyValue('--fish') !== tail) element.style.setProperty('--fish', tail);
+        element.style.transform = `translate(${x.toFixed(1)}px, ${(centre.y + shift.y).toFixed(1)}px)`;
       }
     });
   }, [engine, area, reducedMotion]);

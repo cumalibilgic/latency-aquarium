@@ -141,19 +141,22 @@ export function Timeline({ engine }: { engine: AquariumView | null }) {
       input.max = String(Math.max(1, session.durationMs));
       input.value = String(clock.position);
       const share = session.durationMs ? clock.position / session.durationMs : 0;
-      playhead.current!.style.setProperty('--at', `${(share * 100).toFixed(3)}%`);
+      // A tenth of a percent is about a pixel; smaller steps are not worth a layout.
+      const at = `${(share * 100).toFixed(1)}%`;
+      const { style } = playhead.current!;
+      if (style.getPropertyValue('--at') !== at) style.setProperty('--at', at);
       const text = formatClock(clock.position);
       const label = playhead.current!.lastElementChild!;
       if (label.textContent === text) return;
       label.textContent = text;
       // The time of the playhead replaces a tick it would half cover.
       const width = canvas.current!.clientWidth;
-      const at = Math.min(Math.max(share * width, 19), width - 19);
+      const middleOfTime = Math.min(Math.max(share * width, 19), width - 19);
       for (const tick of ticks.current!.children as HTMLCollectionOf<HTMLElement>) {
         const { offsetLeft, offsetWidth, dataset } = tick;
         const shift = dataset.edge === 'start' ? 0 : dataset.edge === 'end' ? 1 : 0.5;
         const middle = offsetLeft + offsetWidth * (0.5 - shift);
-        tick.style.visibility = Math.abs(middle - at) < offsetWidth / 2 + 23 ? 'hidden' : '';
+        tick.style.visibility = Math.abs(middle - middleOfTime) < offsetWidth / 2 + 23 ? 'hidden' : '';
       }
     });
   }, [engine, session, clock]);
