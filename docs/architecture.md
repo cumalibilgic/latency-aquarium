@@ -63,6 +63,10 @@ distance. Light shafts are then marched through the same texture against the dep
 final pass applies them with color grading. Fish are procedural meshes whose body wave runs in the
 vertex shader. Their skins are painted once on the GPU.
 
+**Starting.** All shaders start compiling together, on threads of the graphics driver, while the
+interface stays usable. Until they are done nothing is drawn, the loading message stays and no data
+time passes.
+
 **Swimming.** `fish/swim.ts` has no dependency on Three.js and is tested on its own. A condition maps
 to a `Look` (speed, tail beat, colour, depth, lean), and values glide from one look to the next. Fish
 keep their distance in space and also spread across the view, so they rarely hide each other.
