@@ -26,6 +26,7 @@ for (const [width, height] of [[1440, 900], [1920, 1080], [2560, 1440]]) {
     const page = await context.newPage();
     await page.addInitScript((q) => {
       localStorage.setItem('latency-aquarium:view', JSON.stringify({ renderer: '3d', quality: q }));
+      localStorage.setItem('latency-aquarium:guide', 'done');
       const counts = { calls: 0 };
       Object.assign(window, { counts });
       for (const name of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced']) {

@@ -33,6 +33,7 @@ async function open(scenario, { renderer = '3d', ...options } = {}) {
   await page.clock.install({ time: new Date('2026-01-01T12:00:00') });
   await page.addInitScript((r) => {
     localStorage.setItem('latency-aquarium:view', JSON.stringify({ renderer: r, quality: 'high' }));
+    localStorage.setItem('latency-aquarium:guide', 'done');
   }, renderer);
   await page.goto(URL);
   // Without this the clock also follows real time between frames.
