@@ -305,7 +305,7 @@ export function compose(fish: readonly Swimmer[], volume: Volume, dt: number): v
       const tall = (a.radius + b.radius) * (lead ? 1.5 : 1.15);
       const distance = Math.hypot(x / wide, y / tall);
       if (distance >= 1) continue;
-      const force = (1 - distance) * (lead ? 4.6 : 2.6) * dt;
+      const force = (1 - distance) * (lead ? 4.6 : 4) * dt;
       const flat = Math.hypot(x, y) || 1;
       // Fish that rest on the sand can only make room sideways.
       const resting = Math.min(1, a.look.sink + b.look.sink);

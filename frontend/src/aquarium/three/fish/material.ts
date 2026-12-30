@@ -115,7 +115,8 @@ const STATE_GLSL = /* glsl */ `
 const STATE_LIGHT = /* glsl */ `
   float rim = pow(1.0 - clamp(abs(dot(normal, geometryViewDir)), 0.0, 1.0), 2.4);
   outgoingLight += vec3(0.16, 0.72, 0.74) * rim * (0.05 + uGlow * 0.42);
-  outgoingLight = mix(outgoingLight, vec3(0.3, 0.62, 0.74) * (0.1 + 0.95 * rim), uGhost);
+  float veil = pow(1.0 - clamp(abs(dot(normal, geometryViewDir)), 0.0, 1.0), 1.3);
+  outgoingLight = mix(outgoingLight, vec3(0.62, 0.9, 1.0) * (0.42 + 0.7 * veil), uGhost);
 `;
 
 export interface FishMaterials {
@@ -172,7 +173,10 @@ export function createFishMaterials(species: Species3D, skin: Skin, water: Water
         if (isEye) { normal = nonPerturbedNormal; roughnessFactor = 0.06; }`,
       fragmentLight: /* glsl */ `
         ${STATE_LIGHT}
-        diffuseColor.a = mix(1.0, 0.12 + 0.75 * rim, uGhost);`,
+        // Hatched like the gaps in the timeline.
+        float hatch = sin((vMapUv.x * 1.4 + vMapUv.y) * 95.0);
+        hatch = smoothstep(-fwidth(hatch), fwidth(hatch), hatch);
+        diffuseColor.a = mix(1.0, 0.14 + 0.24 * hatch + 0.62 * veil, uGhost);`,
     },
   );
 
@@ -207,7 +211,7 @@ export function createFishMaterials(species: Species3D, skin: Skin, water: Water
         ${STATE_LIGHT}
         // Light shines through the membrane.
         outgoingLight += diffuseColor.rgb * sunlight * 0.3 * (1.0 - uGhost);
-        diffuseColor.a *= mix(1.0, 0.34, uGhost);`,
+        diffuseColor.a *= mix(1.0, 0.55, uGhost);`,
     },
   );
 
