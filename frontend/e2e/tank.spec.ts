@@ -20,6 +20,11 @@ const boxes = (page: Page) =>
       return { x: x + width / 2, y };
     }),
   );
+/** Let the page draw. Unlike a fixed wait, this also holds on a slow machine. */
+const frames = (page: Page, count = 5) =>
+  page.evaluate(async (n) => {
+    for (let i = 0; i < n; i++) await new Promise(requestAnimationFrame);
+  }, count);
 const spread = async (page: Page) => {
   const xs = (await boxes(page)).map((b) => b.x);
   return Math.max(...xs) - Math.min(...xs);
@@ -216,17 +221,23 @@ test('zoom has limits and can be reset', async ({ page }) => {
 test('reduced motion holds the fish still in 3D', async ({ page }) => {
   await start(page);
   await page.getByRole('button', { name: /^Stable Network/ }).click();
+  // Fish without a first measurement rest elsewhere and move once it arrives.
+  await expect(page.locator('.fish-labels button[data-condition=steady]')).toHaveCount(6);
   await openView(page);
   await page.getByRole('switch', { name: 'Reduce motion' }).check();
   await expect(page.getByRole('switch', { name: 'Slow camera drift' })).toBeDisabled();
   await page.keyboard.press('Escape');
-  await page.waitForTimeout(1500);
+  // The fish take their resting places in one step, with the next drawn frame.
+  await frames(page);
   const before = await boxes(page);
+  expect(before).toHaveLength(6);
   await page.waitForTimeout(1200);
+  await frames(page);
   const after = await boxes(page);
+  expect(after).toHaveLength(6);
   before.forEach((b, i) => {
     expect(Math.abs(b.y - after[i]!.y)).toBeLessThan(2);
-    expect(Math.abs(b.x - after[i]!.x)).toBeLessThan(8);
+    expect(Math.abs(b.x - after[i]!.x)).toBeLessThan(2);
   });
 });
 
