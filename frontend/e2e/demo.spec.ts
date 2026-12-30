@@ -95,6 +95,32 @@ test('reduced motion follows the system setting and can be overridden', async ({
   await context.close();
 });
 
+test('explains why the fish stand still and offers to turn motion on', async ({ browser }) => {
+  const context = await browser.newContext({ reducedMotion: 'reduce', viewport: { width: 390, height: 844 } });
+  const page = await context.newPage();
+  const hint = page.getByText(/animations are off in your system settings/);
+  const app = page.locator('.app');
+  await page.goto('/');
+  await expect(hint).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+
+  await page.getByRole('button', { name: 'Turn motion on' }).click();
+  await expect(hint).toBeHidden();
+  await expect(app).toHaveAttribute('data-reduced-motion', 'false');
+  await page.reload();
+  await expect(app).toHaveAttribute('data-reduced-motion', 'false');
+  await expect(hint).toBeHidden();
+
+  // The other answer is remembered as well.
+  await page.evaluate(() => localStorage.clear());
+  await page.reload();
+  await page.getByRole('button', { name: 'Keep still' }).click();
+  await page.reload();
+  await expect(app).toHaveAttribute('data-reduced-motion', 'true');
+  await expect(hint).toBeHidden();
+  await context.close();
+});
+
 test('problems are listed as text and lead to their moment', async ({ page }) => {
   await page.getByRole('button', { name: 'Pause' }).click();
   await page.getByRole('button', { name: /^Public API, slow/ }).click();
