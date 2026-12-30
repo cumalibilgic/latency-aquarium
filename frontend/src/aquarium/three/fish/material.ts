@@ -165,7 +165,7 @@ export function createFishMaterials(species: Species3D, skin: Skin, water: Water
           vec3 iris = uIris * (0.55 + 0.9 * smoothstep(0.42, 0.72, r));
           float fibre = 0.86 + 0.14 * sin(atan(vFin.y, vFin.x) * 26.0);
           vec3 eye = mix(vec3(0.004), iris * fibre, smoothstep(0.47, 0.5, r));
-          eye = mix(eye, vec3(0.82, 0.76, 0.58), smoothstep(0.045, 0.02, abs(r - 0.52)) * 0.55);
+          eye = mix(eye, vec3(0.82, 0.76, 0.58), (1.0 - smoothstep(0.02, 0.045, abs(r - 0.52))) * 0.55);
           diffuseColor.rgb = mix(eye, vec3(0.012), smoothstep(0.82, 0.93, r));
         }
         diffuseColor.rgb = fade(diffuseColor.rgb);`,
@@ -175,7 +175,8 @@ export function createFishMaterials(species: Species3D, skin: Skin, water: Water
         ${STATE_LIGHT}
         // Hatched like the gaps in the timeline.
         float hatch = sin((vMapUv.x * 1.4 + vMapUv.y) * 95.0);
-        hatch = smoothstep(-fwidth(hatch), fwidth(hatch), hatch);
+        float soft = max(fwidth(hatch), 1e-3);
+        hatch = smoothstep(-soft, soft, hatch);
         diffuseColor.a = mix(1.0, 0.14 + 0.24 * hatch + 0.62 * veil, uGhost);`,
     },
   );
@@ -204,7 +205,7 @@ export function createFishMaterials(species: Species3D, skin: Skin, water: Water
         diffuseColor.rgb *= 0.72 + 0.42 * ray;
         diffuseColor.rgb = fade(mix(diffuseColor.rgb, uEdge, edge));
         diffuseColor.a = uFin.y * mix(1.0, 0.62 + 0.38 * ray, smoothstep(0.1, 0.7, vFin.y));
-        diffuseColor.a *= smoothstep(1.0, 0.97, vFin.y + ragged);
+        diffuseColor.a *= 1.0 - smoothstep(0.97, 1.0, vFin.y + ragged);
         // Pectoral fins are the thinnest: mostly clear membrane between fine rays.
         if (vPart > 3.5 && vPart < 4.5) diffuseColor.a *= 0.42 + 0.4 * ray;`,
       fragmentLight: /* glsl */ `

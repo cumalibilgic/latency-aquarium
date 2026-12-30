@@ -71,9 +71,9 @@ export class Particles {
           float d = -view.z;
           float size = 0.014 + 0.03 * aSeed.w * aSeed.w;
           // Specks close to the lens turn large and faint, like out of focus.
-          float blur = smoothstep(6.0, 1.5, d) * 0.05;
+          float blur = (1.0 - smoothstep(1.5, 6.0, d)) * 0.05;
           gl_PointSize = clamp((size + blur) * uScale / d, 1.2, 44.0);
-          vAlpha = (0.5 + 0.5 * aSeed.w) * smoothstep(0.7, 2.0, d) * smoothstep(26.0, 9.0, d) * mix(1.0, 0.16, blur / 0.05);
+          vAlpha = (0.5 + 0.5 * aSeed.w) * smoothstep(0.7, 2.0, d) * (1.0 - smoothstep(9.0, 26.0, d)) * mix(1.0, 0.16, blur / 0.05);
           gl_Position = projectionMatrix * view;
         }`,
       fragmentShader: /* glsl */ `
@@ -82,7 +82,7 @@ export class Particles {
         varying vec3 vWorld;
         void main() {
           float r = length(gl_PointCoord - 0.5) * 2.0;
-          float a = vAlpha * smoothstep(1.0, 0.25, r) * (0.35 + 0.65 * sunAt(vWorld));
+          float a = vAlpha * (1.0 - smoothstep(0.25, 1.0, r)) * (0.35 + 0.65 * sunAt(vWorld));
           gl_FragColor = vec4(vec3(0.5, 0.82, 0.84) * a * 0.34, 1.0);
         }`,
     });
@@ -127,7 +127,7 @@ export class Particles {
           float shine = pow(max(dot(n, normalize(vec3(-0.45, 0.72, 0.5))), 0.0), 38.0);
           float below = pow(max(dot(n, normalize(vec3(0.3, -0.8, 0.3))), 0.0), 7.0) * 0.32;
           vec3 color = uLight * (1.5 + 1.2 * p.y) + vec3(0.9, 1.0, 1.0) * (shine * 1.8 + below);
-          float a = clamp(rim * 0.85 + shine + below * 0.7 + 0.04, 0.0, 1.0) * smoothstep(1.0, 0.9, r2);
+          float a = clamp(rim * 0.85 + shine + below * 0.7 + 0.04, 0.0, 1.0) * (1.0 - smoothstep(0.9, 1.0, r2));
           gl_FragColor = vec4(throughWater(color, vWorld), a);
         }`,
     });

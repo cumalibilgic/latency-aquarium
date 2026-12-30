@@ -47,7 +47,7 @@ export const WATER_GLSL = /* glsl */ `
   const float SURFACE_Y = ${SURFACE_Y.toFixed(1)};
 
   vec3 waterTint(vec3 dir) {
-    vec3 c = mix(uMid, uDeep, smoothstep(0.08, -0.5, dir.y));
+    vec3 c = mix(uMid, uDeep, 1.0 - smoothstep(-0.5, 0.08, dir.y));
     c = mix(c, uLight, smoothstep(-0.02, 0.62, dir.y) * 0.85);
     // Brighter towards the place where the sun enters the water.
     vec3 glow = normalize(vec3(-0.34, 0.5, -1.0));

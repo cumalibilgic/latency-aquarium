@@ -134,7 +134,7 @@ export function createRockMaterial(detail: Texture, water: WaterUniforms): MeshS
       float crust = smoothstep(0.52, 0.66, texture2D(uDetail, vWaterPos.zy * 0.11 + 0.6).b) * (1.0 - algae);
       stone = mix(stone, vec3(0.36, 0.13, 0.19) * (0.45 + 0.8 * detail.b), crust * 0.62);
       // Sand collects at the foot.
-      float dust = smoothstep(0.75, 0.05, vWaterPos.y) * smoothstep(0.2, 0.75, up);
+      float dust = (1.0 - smoothstep(0.05, 0.75, vWaterPos.y)) * smoothstep(0.2, 0.75, up);
       stone = mix(stone, vec3(0.5, 0.45, 0.35), dust * 0.75);
       diffuseColor.rgb = stone * (0.5 + 0.75 * detail.b) * mix(0.55, 1.0, smoothstep(-0.2, 1.1, vWaterPos.y));`,
     fragmentNormal: bump('1.5'),

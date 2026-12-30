@@ -165,7 +165,7 @@ export class AquariumEngine3D implements AquariumView3D {
           /* glsl */ `
           vec3 d = normalize(vDir);
           vec3 light = mix(vec3(0.05, 0.2, 0.28), vec3(0.42, 0.95, 1.05), smoothstep(0.0, 0.85, d.y));
-          light = mix(light, vec3(0.075, 0.085, 0.08), smoothstep(0.05, -0.55, d.y));
+          light = mix(light, vec3(0.075, 0.085, 0.08), 1.0 - smoothstep(-0.55, 0.05, d.y));
           light += vec3(3.4, 3.6, 3.3) * smoothstep(0.86, 0.98, dot(d, normalize(vec3(-0.36, 1.0, 0.4))));
           diffuseColor.rgb = light;`,
         );
