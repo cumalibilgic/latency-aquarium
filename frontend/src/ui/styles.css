@@ -74,6 +74,21 @@ h3 {
   font-size: 0.93rem;
   font-weight: 650;
 }
+.count {
+  float: right;
+  font-size: 0.87rem;
+  font-weight: 500;
+  line-height: 1.6;
+  color: var(--ink-soft);
+  font-variant-numeric: tabular-nums;
+}
+kbd {
+  padding: 0 5px;
+  border-radius: 5px;
+  background: rgb(148 190 220 / 0.2);
+  font: inherit;
+  font-size: 0.8rem;
+}
 .visually-hidden {
   position: absolute;
   width: 1px;
@@ -538,6 +553,48 @@ a.primary:hover {
   height: 34px;
   border-radius: 9px;
   color: #d3e2e8;
+}
+.camera-tools hr {
+  width: 20px;
+  margin: 3px auto;
+  border: 0;
+  border-top: 1px solid var(--line-strong);
+}
+.camera-tools button {
+  position: relative;
+}
+.tip {
+  position: absolute;
+  right: calc(100% + 10px);
+  display: grid;
+  grid-template-columns: auto auto;
+  gap: 1px 8px;
+  align-items: center;
+  width: max-content;
+  padding: 6px 10px;
+  border-radius: 9px;
+  background: var(--solid);
+  box-shadow: 0 0 0 1px var(--line-strong);
+  color: var(--ink);
+  font-size: 0.87rem;
+  font-weight: 550;
+  visibility: hidden;
+  pointer-events: none;
+}
+.tip small {
+  grid-column: 1 / -1;
+  font-size: 0.8rem;
+  font-weight: 450;
+  color: var(--ink-soft);
+}
+.camera-tools button:is(:hover, :focus-visible) .tip {
+  visibility: visible;
+}
+.camera-tools button:disabled {
+  opacity: 1;
+}
+.camera-tools button:disabled .icon {
+  opacity: 0.45;
 }
 .camera-tools button:hover:enabled {
   background: var(--raised-hover);
@@ -1212,8 +1269,21 @@ a.primary:hover {
     bottom: 14px;
   }
   .camera-tools {
-    top: 48px;
+    top: 44px;
     right: 10px;
+    display: flex;
+    align-items: center;
+  }
+  .camera-tools hr {
+    width: 0;
+    height: 18px;
+    margin: 0 3px;
+    border: 0;
+    border-left: 1px solid var(--line-strong);
+  }
+  .tip {
+    top: calc(100% + 8px);
+    right: 0;
   }
   .app[data-cinematic='true'] {
     height: 100dvh;

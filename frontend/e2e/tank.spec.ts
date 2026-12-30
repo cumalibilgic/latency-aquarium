@@ -181,9 +181,9 @@ test('a click on a fish selects it and flies to it; reset goes back', async ({ p
   const wide = await boxes(page);
   const canvas = page.locator('.tank canvas');
   let found = false;
-  // The body is right above its label.
+  // The body is right next to its label.
   for (const { x, y } of wide) {
-    for (const up of [25, 45, 65]) {
+    for (const up of [25, 45, 65, -45, -65, -85]) {
       await page.mouse.move(x, y - up);
       found = (await canvas.getAttribute('data-pointer')) === 'true';
       if (!found) continue;
@@ -356,3 +356,40 @@ for (const [width, height] of [[360, 740], [390, 844], [820, 1180], [1024, 700],
     expect(await overflow()).toBe(0);
   });
 }
+
+for (const [width, height] of [[390, 844], [1440, 900]] as const) {
+  test(`fish labels keep clear of the view controls and each other at ${width}x${height}`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await page.addInitScript(() => localStorage.setItem('latency-aquarium:guide', 'done'));
+    await start(page);
+    // Labels glide to their places, so touch them only where they settle.
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    for (const ms of [6_000, 31_000, 60_000]) {
+      await page.getByLabel('Timeline position').fill(String(ms));
+      await frames(page, 3);
+      const collisions = await page.evaluate(() => {
+        const box = (e: Element) => ({ name: e.textContent!, ...(e.getBoundingClientRect().toJSON() as DOMRect) });
+        const labels = [...document.querySelectorAll('.fish-labels button[data-shown=true]')].map(box);
+        const all = [...labels, { ...box(document.querySelector('.camera-tools')!), name: 'view controls' }];
+        return all.flatMap((a, i) =>
+          all
+            .slice(i + 1)
+            .filter((b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom)
+            .map((b) => `${a.name} / ${b.name}`),
+        );
+      });
+      expect(collisions).toEqual([]);
+    }
+  });
+}
+
+test('the view controls explain themselves to the keyboard', async ({ page }) => {
+  await start(page);
+  const reset = page.getByRole('button', { name: 'Reset camera' });
+  await expect(reset.locator('.tip')).toBeHidden();
+  await page.getByRole('button', { name: 'Zoom out' }).focus();
+  await page.keyboard.press('Tab');
+  await expect(reset).toBeFocused();
+  await expect(reset.locator('.tip')).toBeVisible();
+  await expect(reset.locator('.tip')).toHaveText('Reset camera0');
+});
