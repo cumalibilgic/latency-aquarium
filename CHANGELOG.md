@@ -5,6 +5,8 @@ This project follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) an
 
 ## Unreleased
 
+## [0.2.0] - 2026-12-30
+
 ### Added
 
 - Short introduction on the first visit that leads to a problem. It can be closed, is remembered, and
@@ -48,4 +50,5 @@ This project follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) an
 - Online demo on GitHub Pages
 - PowerShell scripts for setup, start, development and checks
 
+[0.2.0]: https://github.com/cumalibilgic/latency-aquarium/releases/tag/v0.2.0
 [0.1.0]: https://github.com/cumalibilgic/latency-aquarium/releases/tag/v0.1.0
