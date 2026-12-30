@@ -317,6 +317,7 @@ export class AquariumEngine3D implements AquariumView3D {
 
   setReducedMotion(on: boolean): void {
     if (on !== this.reducedMotion && on) {
+      this.fitRoom(1);
       this.readConditions();
       settleSchool(this.swimmers, this.volume);
     }
