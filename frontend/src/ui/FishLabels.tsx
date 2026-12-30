@@ -14,11 +14,12 @@ const GLIDE = 0.14;
  */
 export function FishLabels({ engine, area }: { engine: AquariumView3D; area: RefObject<HTMLDivElement | null> }) {
   const store = useStore();
-  const { view, selectedId } = useAppState();
+  const { view, selectedId, reducedMotion } = useAppState();
   useSlowTick(engine);
   const root = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
+    const glide = reducedMotion ? 1 : GLIDE;
     const shifts = new Map<string, { x: number; y: number }>();
     return engine.onDrawn((anchors) => {
       const host = root.current;
@@ -42,19 +43,21 @@ export function FishLabels({ engine, area }: { engine: AquariumView3D; area: Ref
         if (!element || !inside) return [];
         return [{ id: a.id, x: a.x, y: a.y + a.drop + 8, width: element.offsetWidth, height: element.offsetHeight }];
       });
-      const places = layoutLabels(rects, bounds);
+      const caption = area.current?.querySelector('.tank-caption')?.getBoundingClientRect();
+      const corner = caption && { right: caption.right - all.left, top: caption.top - all.top };
+      const places = layoutLabels(rects, bounds, corner);
       for (const rect of rects) {
         const place = places.get(rect.id)!;
         const goal = { x: place.x - rect.x, y: place.y - rect.y };
         const shift = shifts.get(rect.id) ?? goal;
-        shift.x += (goal.x - shift.x) * GLIDE;
-        shift.y += (goal.y - shift.y) * GLIDE;
+        shift.x += (goal.x - shift.x) * glide;
+        shift.y += (goal.y - shift.y) * glide;
         shifts.set(rect.id, shift);
         const x = rect.x + shift.x - rect.width / 2;
         elements.get(rect.id)!.style.transform = `translate(${x.toFixed(1)}px, ${(rect.y + shift.y).toFixed(1)}px)`;
       }
     });
-  }, [engine, area]);
+  }, [engine, area, reducedMotion]);
 
   const { session, clock } = view;
   return (

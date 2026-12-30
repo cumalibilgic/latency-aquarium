@@ -1191,6 +1191,13 @@ a.primary:hover {
   }
 }
 @media (max-width: 560px) {
+  h1 {
+    gap: 9px;
+    font-size: 1.08rem;
+  }
+  .header-tools {
+    gap: 0;
+  }
   .lane-names {
     display: none;
   }
@@ -1212,6 +1219,14 @@ a.primary:hover {
   }
   .popover.view-menu .popover-panel {
     right: -86px;
+  }
+}
+@media (max-width: 380px) {
+  .popover.view-menu .popover-panel {
+    right: -62px;
+  }
+  .header-tools .popover > .quiet .icon {
+    display: none;
   }
 }
 [data-reduced-motion='true'] *,
