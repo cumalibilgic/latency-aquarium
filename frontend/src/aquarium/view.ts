@@ -58,6 +58,9 @@ export interface LabelAnchor {
   y: number;
   /** Distance from the centre of the fish to its lower edge. */
   drop: number;
+  /** Distance from the centre to the upper edge, and half the width of its silhouette. */
+  rise: number;
+  half: number;
   visible: boolean;
 }
 

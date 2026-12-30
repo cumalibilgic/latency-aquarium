@@ -403,6 +403,22 @@ a.primary:hover {
   opacity: 0;
   transition: opacity 0.3s, background-color 0.2s, box-shadow 0.2s;
 }
+/* A small tail points at the fish the name belongs to. */
+.fish-labels button::before {
+  content: '';
+  position: absolute;
+  left: clamp(14px, var(--fish, 50%), 100% - 14px);
+  bottom: 100%;
+  translate: -50%;
+  border: solid transparent;
+  border-width: 0 5px 5px;
+  border-bottom-color: rgb(4 12 20 / 0.72);
+}
+.fish-labels button[data-side='above']::before {
+  top: 100%;
+  bottom: auto;
+  rotate: 180deg;
+}
 .fish-labels button[data-shown='true'] {
   opacity: 1;
 }

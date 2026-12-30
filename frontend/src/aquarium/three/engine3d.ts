@@ -30,7 +30,7 @@ import { Caustics } from './caustics';
 import { buildFishModel, Fish3D, type FishModel } from './fish/fish';
 import { createSkin } from './fish/skin';
 import { settleSchool, stepSchool, type Volume } from './fish/swim';
-import { layoutLabels } from './labels';
+import { besideFish, chooseSides, layoutLabels, type Sides } from './labels';
 import { Particles } from './particles';
 import { Picker } from './picking';
 import { Post } from './post';
@@ -108,7 +108,7 @@ export class AquariumEngine3D implements AquariumView3D {
   private selectedId: string | null = null;
   private hoveredId: string | null = null;
   private followedId: string | null = null;
-  private capture: { canvas: HTMLCanvasElement; overlay: ExportOverlay } | null = null;
+  private capture: { canvas: HTMLCanvasElement; overlay: ExportOverlay; sides: Sides } | null = null;
   quality: Quality = 'high';
 
   constructor(
@@ -517,7 +517,7 @@ export class AquariumEngine3D implements AquariumView3D {
     this.post.render(this.renderer, this.scene, this.rig.camera);
     const anchors = this.anchors(this.width, this.height);
     for (const listener of this.drawnListeners) listener(anchors);
-    if (this.capture) this.compose(this.capture.canvas, this.capture.overlay, anchors);
+    if (this.capture) this.compose(this.capture.canvas, this.capture.overlay, this.capture.sides, anchors);
   }
 
   private anchors(width: number, height: number): LabelAnchor[] {
@@ -529,12 +529,16 @@ export class AquariumEngine3D implements AquariumView3D {
       const y = (0.5 - point.y * 0.5) * height;
       const visible = point.z < 1;
       point.set(s.x, s.y - s.drop * s.length, s.z).project(camera);
-      return { id, x, y, drop: (0.5 - point.y * 0.5) * height - y, visible };
+      const drop = (0.5 - point.y * 0.5) * height - y;
+      const scale = drop / (s.drop * s.length);
+      const top = Math.max(...s.species.top) + s.species.dorsal.height * 0.6;
+      const half = (0.6 * Math.abs(Math.cos(s.yaw)) + 0.1) * s.length * scale;
+      return { id, x, y, drop, rise: top * s.length * scale, half, visible };
     });
   }
 
   /** Copy the free part of the view and burn in what the HTML labels show. */
-  private compose(canvas: HTMLCanvasElement, overlay: ExportOverlay, anchors: readonly LabelAnchor[]): void {
+  private compose(canvas: HTMLCanvasElement, overlay: ExportOverlay, sides: Sides, anchors: readonly LabelAnchor[]): void {
     const { session, clock } = this;
     const ctx = canvas.getContext('2d');
     if (!ctx || !session || !clock) return;
@@ -555,10 +559,11 @@ export class AquariumEngine3D implements AquariumView3D {
       const y = a.y - free.y;
       if (!a.visible || x < 0 || x > free.width || y < 0 || y > free.height) return [];
       const width = 60 + (texts[i]!.name.length + texts[i]!.value.length) * 7;
-      return [{ id: a.id, x, y: y + a.drop + 8, width, height: 24 }];
+      return [{ ...a, x, y, width, height: 24 }];
     });
     const area = { left: 8, top: 8, right: free.width - 8, bottom: free.height - 48 };
-    const places = layoutLabels(shown, area);
+    chooseSides(shown, area, sides);
+    const places = layoutLabels(shown.map((s) => besideFish(s, sides)), area);
     anchors.forEach((a, i) => {
       const place = places.get(a.id);
       if (place) drawLabel(ctx, { ...texts[i]!, x: place.x, top: place.y, active: a.id === this.selectedId }, free);
@@ -585,7 +590,7 @@ export class AquariumEngine3D implements AquariumView3D {
     const picture = this.surfaceFor(PICTURE_LONG_EDGE);
     const { width, height } = this;
     this.applyPixels(width, height, Math.min(picture.width / this.rig.free.width, 3));
-    this.capture = { canvas: picture, overlay };
+    this.capture = { canvas: picture, overlay, sides: new Map() };
     try {
       this.draw(0);
     } finally {
@@ -597,7 +602,7 @@ export class AquariumEngine3D implements AquariumView3D {
 
   startCapture(overlay: ExportOverlay): CaptureSurface {
     const canvas = this.surfaceFor(CLIP_LONG_EDGE);
-    const capture = { canvas, overlay };
+    const capture = { canvas, overlay, sides: new Map() as Sides };
     this.capture = capture;
     this.draw(0);
     return {

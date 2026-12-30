@@ -1,6 +1,6 @@
 import { useEffect, useRef, type RefObject } from 'react';
 import { labelText } from '../aquarium/overlay';
-import { layoutLabels } from '../aquarium/three/labels';
+import { besideFish, chooseSides, layoutLabels, type Sides } from '../aquarium/three/labels';
 import type { AquariumView3D } from '../aquarium/view';
 import { useAppState, useSlowTick, useStore } from './hooks';
 import { ConditionGlyph } from './icons';
@@ -21,6 +21,7 @@ export function FishLabels({ engine, area }: { engine: AquariumView3D; area: Ref
   useEffect(() => {
     const glide = reducedMotion ? 1 : GLIDE;
     const shifts = new Map<string, { x: number; y: number }>();
+    const sides: Sides = new Map();
     return engine.onDrawn((anchors) => {
       const host = root.current;
       const free = area.current?.getBoundingClientRect();
@@ -29,32 +30,48 @@ export function FishLabels({ engine, area }: { engine: AquariumView3D; area: Ref
       const elements = new Map(
         [...host.children].map((child) => [(child as HTMLElement).dataset.id!, child as HTMLElement]),
       );
+      const tools = area.current?.querySelector('.camera-tools')?.getBoundingClientRect();
+      const column = tools && tools.height > tools.width;
       const bounds = {
         left: free.left - all.left + 10,
         top: free.top - all.top + 6,
-        right: free.right - all.left - 10,
+        right: (column ? tools.left + 2 : free.right) - all.left - 10,
         bottom: free.bottom - all.top - 8,
       };
-      const rects = anchors.flatMap((a) => {
+      const fish = anchors.flatMap((a) => {
         const element = elements.get(a.id);
         const inside =
-          a.visible && a.x > bounds.left && a.x < bounds.right && a.y > bounds.top - 40 && a.y < bounds.bottom + 40;
+          a.visible && a.x > bounds.left && a.x < free.right - all.left - 10 && a.y > bounds.top - 40 && a.y < bounds.bottom + 40;
         if (element) element.dataset.shown = String(inside);
         if (!element || !inside) return [];
-        return [{ id: a.id, x: a.x, y: a.y + a.drop + 8, width: element.offsetWidth, height: element.offsetHeight }];
+        return [{ ...a, width: element.offsetWidth, height: element.offsetHeight }];
       });
-      const caption = area.current?.querySelector('.tank-caption')?.getBoundingClientRect();
-      const corner = caption && { right: caption.right - all.left, top: caption.top - all.top };
-      const places = layoutLabels(rects, bounds, corner);
+      chooseSides(fish, bounds, sides);
+      const rects = fish.map((f) => besideFish(f, sides));
+      const centres = new Map(fish.map((f) => [f.id, f]));
+      // The caption, or the introduction that takes its turn.
+      const low = document.querySelector('.guide, .tank-caption')?.getBoundingClientRect();
+      const corner = low && { left: low.left - all.left, right: low.right - all.left, top: low.top - all.top };
+      const ceilings = [...(area.current?.querySelectorAll('.stillness, .camera-tools') ?? [])]
+        .filter((e) => !(column && e.classList.contains('camera-tools')))
+        .map((e) => e.getBoundingClientRect())
+        .filter((r) => r.width > 0)
+        .map((r) => ({ left: r.left - all.left, right: r.right - all.left, bottom: r.bottom - all.top }));
+      const places = layoutLabels(rects, bounds, corner, ceilings);
       for (const rect of rects) {
         const place = places.get(rect.id)!;
-        const goal = { x: place.x - rect.x, y: place.y - rect.y };
+        elements.get(rect.id)!.dataset.side = sides.get(rect.id);
+        // Relative to the fish, so a label that changes sides glides there.
+        const centre = centres.get(rect.id)!;
+        const goal = { x: place.x - centre.x, y: place.y - centre.y };
         const shift = shifts.get(rect.id) ?? goal;
         shift.x += (goal.x - shift.x) * glide;
         shift.y += (goal.y - shift.y) * glide;
         shifts.set(rect.id, shift);
-        const x = rect.x + shift.x - rect.width / 2;
-        elements.get(rect.id)!.style.transform = `translate(${x.toFixed(1)}px, ${(rect.y + shift.y).toFixed(1)}px)`;
+        const half = rect.width / 2;
+        const x = Math.max(bounds.left, Math.min(centre.x + shift.x - half, bounds.right - rect.width));
+        elements.get(rect.id)!.style.setProperty('--fish', `${(centre.x - x).toFixed(0)}px`);
+        elements.get(rect.id)!.style.transform = `translate(${x.toFixed(1)}px, ${(centre.y + shift.y).toFixed(1)}px)`;
       }
     });
   }, [engine, area, reducedMotion]);

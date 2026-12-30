@@ -310,7 +310,8 @@ export function compose(fish: readonly Swimmer[], volume: Volume, dt: number): v
       const x = b.x - a.x;
       const y = b.y - a.y;
       const wide = (a.length + b.length) * (lead ? 0.75 : 0.56);
-      const tall = (a.radius + b.radius) * (lead ? 1.5 : 1.15);
+      // Leaves room for the name between two fish.
+      const tall = (a.radius + b.radius) * (lead ? 1.5 : 1.15) + (lead ? 0 : 0.45);
       const distance = Math.hypot(x / wide, y / tall);
       if (distance >= 1) continue;
       const force = (1 - distance) * (lead ? 4.6 : 4) * dt;

@@ -2,7 +2,7 @@ import { Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 import { isSoftwareRenderer } from '../src/aquarium/support';
 import { CameraRig } from '../src/aquarium/three/camera';
-import { layoutLabels, type LabelRect } from '../src/aquarium/three/labels';
+import { chooseSides, layoutLabels, type FishLabel, type LabelRect, type Sides } from '../src/aquarium/three/labels';
 import { AdaptiveQuality, pixelRatioFor, PROFILES } from '../src/aquarium/three/quality';
 import { DEFAULT_VIEW, parseViewSettings } from '../src/state/viewSettings';
 
@@ -90,6 +90,29 @@ describe('labels', () => {
     const places = [...layoutLabels(labels, area).values()].sort((a, b) => a.y - b.y);
     for (let i = 1; i < places.length; i++) expect(places[i]!.y - places[i - 1]!.y).toBeGreaterThanOrEqual(26);
     expect(places.at(-1)!.y + 26).toBeLessThanOrEqual(area.bottom);
+  });
+
+  it('move above their fish when another fish swims below, without hopping back and forth', () => {
+    const fish = (id: string, x: number, y: number): FishLabel => ({ ...label(id, x, y), drop: 40, rise: 40, half: 80 });
+    const sides: Sides = new Map();
+    chooseSides([fish('a', 300, 200), fish('b', 700, 200)], area, sides);
+    expect([...sides.values()]).toEqual(['below', 'below']);
+    chooseSides([fish('a', 300, 200), fish('b', 300, 280)], area, sides);
+    expect(sides.get('a')).toBe('above');
+    expect(sides.get('b')).toBe('below');
+    let changes = 0;
+    for (let i = 0; i < 40; i++) {
+      const before = sides.get('a');
+      chooseSides([fish('a', 300, 200), fish('b', 300, 309 + (i % 2) * 6)], area, sides);
+      if (sides.get('a') !== before) changes++;
+    }
+    expect(changes).toBeLessThanOrEqual(1);
+  });
+
+  it('stay below something along the upper edge, but only next to it', () => {
+    const places = layoutLabels([label('a', 100, 10), label('b', 600, 10)], area, undefined, [{ left: 0, right: 200, bottom: 90 }]);
+    expect(places.get('a')!.y).toBeGreaterThan(90);
+    expect(places.get('b')!.y).toBe(10);
   });
 
   it('stay inside the area and above the caption', () => {
