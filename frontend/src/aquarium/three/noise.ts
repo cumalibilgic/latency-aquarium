@@ -9,6 +9,8 @@ function hash(x: number, y: number, z: number, seed: number): number {
   return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
 }
 
+const wrap = (n: number, period: number) => (period ? ((n % period) + period) % period : n);
+
 /** Smooth value noise, 0-1. A `period` makes it repeat after that many cells. */
 export function noise3(x: number, y: number, z: number, seed = 0, period = 0): number {
   const xi = Math.floor(x);
@@ -17,13 +19,25 @@ export function noise3(x: number, y: number, z: number, seed = 0, period = 0): n
   const u = fade(x - xi);
   const v = fade(y - yi);
   const w = fade(z - zi);
-  const wrap = (n: number) => (period ? ((n % period) + period) % period : n);
-  const at = (i: number, j: number, k: number) => hash(wrap(xi + i), wrap(yi + j), wrap(zi + k), seed);
-  return lerp(
-    lerp(lerp(at(0, 0, 0), at(1, 0, 0), u), lerp(at(0, 1, 0), at(1, 1, 0), u), v),
-    lerp(lerp(at(0, 0, 1), at(1, 0, 1), u), lerp(at(0, 1, 1), at(1, 1, 1), u), v),
-    w,
+  // Written out rather than looped: start-up calls this more than a million times.
+  const x0 = wrap(xi, period);
+  const x1 = wrap(xi + 1, period);
+  const y0 = wrap(yi, period);
+  const y1 = wrap(yi + 1, period);
+  const z0 = wrap(zi, period);
+  const near = lerp(
+    lerp(hash(x0, y0, z0, seed), hash(x1, y0, z0, seed), u),
+    lerp(hash(x0, y1, z0, seed), hash(x1, y1, z0, seed), u),
+    v,
   );
+  if (w === 0) return near;
+  const z1 = wrap(zi + 1, period);
+  const far = lerp(
+    lerp(hash(x0, y0, z1, seed), hash(x1, y0, z1, seed), u),
+    lerp(hash(x0, y1, z1, seed), hash(x1, y1, z1, seed), u),
+    v,
+  );
+  return lerp(near, far, w);
 }
 
 /** Layered noise around 0.5. */
