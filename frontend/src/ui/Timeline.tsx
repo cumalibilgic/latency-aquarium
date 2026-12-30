@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
-import { CONDITION_COLOR } from '../aquarium/overlay';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { CONDITION_COLOR, drawConditionGlyph } from '../aquarium/overlay';
 import type { AquariumView } from '../aquarium/view';
 import type { SessionData } from '../domain/session';
 import { CONDITION_LABEL, type Condition } from '../domain/types';
@@ -9,15 +9,19 @@ import { ConditionGlyph } from './icons';
 /** Share of the lane height each condition fills, so severity reads without colour. */
 const HEIGHT: Record<Condition, number> = {
   steady: 0.22,
-  recovering: 0.4,
-  elevated: 0.6,
-  high: 0.8,
+  recovering: 0.45,
+  elevated: 0.7,
+  high: 0.86,
   offline: 1,
   waiting: 0,
   nodata: 1,
 };
 const MAX_NAMED_LANES = 8;
 const MAX_BAR_PX = 14;
+/** Lanes at least this tall carry the name above the bar, as on a phone. */
+const NAME_INSIDE_PX = 24;
+/** Room a bar needs before its symbol is drawn on it. */
+const SYMBOL_PX = 16;
 
 function drawLanes(canvas: HTMLCanvasElement, session: SessionData): void {
   const { clientWidth: w, clientHeight: h } = canvas;
@@ -30,20 +34,30 @@ function drawLanes(canvas: HTMLCanvasElement, session: SessionData): void {
   ctx.scale(dpr, dpr);
 
   const lane = h / session.series.length;
-  const barMax = Math.min(MAX_BAR_PX, Math.max(2, lane - Math.min(4, lane * 0.3)));
+  const named = lane >= NAME_INSIDE_PX && session.series.length <= MAX_NAMED_LANES;
+  const barMax = named ? 11 : Math.min(MAX_BAR_PX, Math.max(2, lane - Math.min(4, lane * 0.3)));
   // With few targets the lanes are tall; keep the bars centred next to their names.
-  const inset = Math.max(1, (lane - barMax) / 2);
+  const inset = named ? 2 : Math.max(1, (lane - barMax) / 2);
+  const symbol = (x: number, y: number, height: number, condition: Condition, color: string) => {
+    ctx.save();
+    ctx.translate(x + SYMBOL_PX / 2, y + height / 2);
+    ctx.scale(height / 16, height / 16);
+    drawConditionGlyph(ctx, condition, 0, 0, color);
+    ctx.restore();
+  };
   const block = (row: number, from: number, to: number, condition: Condition) => {
     const height = Math.max(1.5, barMax * HEIGHT[condition]);
     const x = (from / end) * w;
     const width = Math.max(1, ((to - from) / end) * w);
     const y = (row + 1) * lane - inset - height;
     if (condition === 'nodata') {
+      ctx.fillStyle = 'rgba(4,10,18,0.55)';
+      ctx.fillRect(x, y, width, height);
       ctx.save();
       ctx.beginPath();
       ctx.rect(x, y, width, height);
       ctx.clip();
-      ctx.strokeStyle = 'rgba(169,193,217,0.5)';
+      ctx.strokeStyle = 'rgba(169,193,217,0.75)';
       ctx.lineWidth = 1;
       ctx.beginPath();
       for (let k = x - height; k < x + width; k += 5) {
@@ -52,12 +66,20 @@ function drawLanes(canvas: HTMLCanvasElement, session: SessionData): void {
       }
       ctx.stroke();
       ctx.restore();
+      if (width >= SYMBOL_PX * 2 && height >= 6) {
+        ctx.fillStyle = '#0b1722';
+        ctx.fillRect(x, y, SYMBOL_PX, height);
+        symbol(x, y, height, condition, CONDITION_COLOR.nodata);
+      }
       return;
     }
-    ctx.globalAlpha = condition === 'steady' ? 0.5 : 1;
+    ctx.globalAlpha = condition === 'steady' ? 0.6 : 1;
     ctx.fillStyle = CONDITION_COLOR[condition];
     ctx.fillRect(x, y, width, height);
     ctx.globalAlpha = 1;
+    // The same symbols as in the legend, the list and on the fish.
+    if (condition === 'steady' || width < SYMBOL_PX || height < 6) return;
+    symbol(x, y, height, condition, '#0a1420');
   };
 
   session.series.forEach((series, row) => {
@@ -95,9 +117,11 @@ export function Timeline({ engine }: { engine: AquariumView | null }) {
   const store = useStore();
   const { view } = useAppState();
   const { session, clock, origin } = view;
-  useSlowTick(engine, 500);
+  useSlowTick(engine, 250);
   const canvas = useRef<HTMLCanvasElement>(null);
   const slider = useRef<HTMLInputElement>(null);
+  const playhead = useRef<HTMLDivElement>(null);
+  const ticks = useRef<HTMLDivElement>(null);
   const [hover, setHover] = useState<{ x: number; t: number } | null>(null);
   const duration = session.durationMs;
 
@@ -116,25 +140,47 @@ export function Timeline({ engine }: { engine: AquariumView | null }) {
     return engine.onFrame(() => {
       input.max = String(Math.max(1, session.durationMs));
       input.value = String(clock.position);
+      const share = session.durationMs ? clock.position / session.durationMs : 0;
+      playhead.current!.style.setProperty('--at', `${(share * 100).toFixed(3)}%`);
+      const text = formatClock(clock.position);
+      const label = playhead.current!.lastElementChild!;
+      if (label.textContent === text) return;
+      label.textContent = text;
+      // The time of the playhead replaces a tick it would half cover.
+      const width = canvas.current!.clientWidth;
+      const at = Math.min(Math.max(share * width, 19), width - 19);
+      for (const tick of ticks.current!.children as HTMLCollectionOf<HTMLElement>) {
+        const { offsetLeft, offsetWidth, dataset } = tick;
+        const shift = dataset.edge === 'start' ? 0 : dataset.edge === 'end' ? 1 : 0.5;
+        const middle = offsetLeft + offsetWidth * (0.5 - shift);
+        tick.style.visibility = Math.abs(middle - at) < offsetWidth / 2 + 23 ? 'hidden' : '';
+      }
     });
   }, [engine, session, clock]);
 
   const step = tickStep(duration);
-  const ticks = duration
+  const marks = duration
     ? Array.from({ length: Math.floor(duration / step) + 1 }, (_, i) => i * step)
     : [];
 
   return (
-    <div className="timeline">
+    <div className="timeline" style={{ '--lanes': session.targets.length || 1 } as CSSProperties}>
       {session.targets.length <= MAX_NAMED_LANES && (
         <ol className="lane-names" aria-hidden="true">
-          {session.targets.map((t) => (
-            <li key={t.id}>{t.name}</li>
+          {session.series.map((s) => (
+            <li key={s.target.id}>
+              {duration > 0 && <ConditionGlyph condition={s.stateAt(clock.position, duration).condition} />}
+              <span>{s.target.name}</span>
+            </li>
           ))}
         </ol>
       )}
       <div className="lanes">
         <canvas ref={canvas} aria-hidden="true" />
+        <div className="playhead" ref={playhead} aria-hidden="true" hidden={duration === 0}>
+          <i />
+          <b />
+        </div>
         <input
           ref={slider}
           type="range"
@@ -159,8 +205,8 @@ export function Timeline({ engine }: { engine: AquariumView | null }) {
           onPointerLeave={() => setHover(null)}
         />
         {hover && duration > 0 && <LaneTooltip session={session} {...hover} />}
-        <div className="ticks" aria-hidden="true">
-          {ticks.map((t) => (
+        <div className="ticks" ref={ticks} aria-hidden="true">
+          {marks.map((t) => (
             <span
               key={t}
               data-edge={t === 0 ? 'start' : t / duration > 0.96 ? 'end' : undefined}
