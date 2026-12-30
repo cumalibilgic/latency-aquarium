@@ -62,3 +62,34 @@ test('measures a local target, survives an outage, and replays it from history',
   await close(server);
   expect(errors).toEqual([]);
 });
+
+test('contacts nothing before Start, and says what Start will do', async ({ page }) => {
+  const writes: string[] = [];
+  page.on('request', (r) => r.method() !== 'GET' && writes.push(`${r.method()} ${new URL(r.url()).pathname}`));
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Set up live monitoring' }).click();
+  // The other test may have left its target behind.
+  const example = page.getByRole('button', { name: 'Fill in this app as an example' });
+  await expect(page.getByRole('heading', { name: 'Add a target' })).toBeVisible();
+  for (const remove of await page.getByRole('button', { name: /^Remove / }).all()) await remove.click();
+  await expect(page.getByText('Nothing is contacted before that.')).toBeVisible();
+  writes.length = 0;
+
+  await example.click();
+  await expect(page.getByLabel('Hostname or IP')).toHaveValue('127.0.0.1');
+  await expect(page.getByLabel('TCP port')).toHaveValue(new URL(page.url()).port);
+  expect(writes).toEqual([]);
+  await page.getByRole('button', { name: 'Add target' }).click();
+  const choice = page.getByRole('checkbox', { name: /This app/ });
+  await expect(choice).toBeChecked();
+  await expect(page.getByText('Connects to This app, up to 60 times a minute, until you stop.')).toBeVisible();
+  await choice.uncheck();
+  await expect(page.getByRole('button', { name: /^Start measuring/ })).toBeDisabled();
+  // Adding a target stores it. Only Start begins a session.
+  expect(writes).toEqual(['POST /api/targets']);
+
+  await page.getByText('What is measured and stored?').click();
+  await expect(page.getByText('This is not a ping', { exact: false })).toBeVisible();
+  await page.getByRole('button', { name: 'Remove This app' }).click();
+  await expect(example).toBeVisible();
+});

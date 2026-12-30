@@ -1133,6 +1133,52 @@ a.primary:hover {
   margin-top: 6px;
   color: var(--ink-soft);
 }
+.steps {
+  display: grid;
+  gap: 5px;
+  margin-top: 8px;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+  color: #c3d3de;
+}
+.steps li {
+  position: relative;
+  padding-left: 30px;
+  counter-increment: step;
+}
+.steps li::before {
+  content: counter(step);
+  position: absolute;
+  top: 1px;
+  left: 0;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--aqua-soft);
+  color: var(--aqua);
+  font-size: 0.8rem;
+  font-weight: 680;
+  line-height: 20px;
+  text-align: center;
+}
+.link {
+  padding: 0;
+  color: var(--aqua);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.about {
+  margin-top: 18px;
+  color: var(--ink-soft);
+}
+.about summary {
+  color: var(--ink);
+  cursor: pointer;
+}
+.about p {
+  margin-top: 8px;
+}
 .configured,
 .sessions {
   display: grid;
@@ -1254,6 +1300,7 @@ a.primary:hover {
   color: var(--ink-soft);
 }
 .offline code {
+  overflow-wrap: anywhere;
   padding: 9px 12px;
   border-radius: 9px;
   background: rgb(2 7 13 / 0.6);

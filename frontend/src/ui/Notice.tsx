@@ -29,7 +29,12 @@ export function BackendOffline() {
           This is the online demo. Measuring and recording need the app on your own computer, where
           your data stays.
         </p>
-        <a className="primary" href={`${REPOSITORY_URL}#readme`}>
+        <ol className="steps">
+          <li>Install Python and Node.js, then download the project.</li>
+          <li>Run the setup script once, then the start script.</li>
+          <li>Open Live there and add your targets.</li>
+        </ol>
+        <a className="primary" href={`${REPOSITORY_URL}#quick-start-on-windows`}>
           Get the app on GitHub
         </a>
       </div>
@@ -41,7 +46,7 @@ export function BackendOffline() {
         The local service is not running. Start it from the project folder, then connect again. Demo
         works without it.
       </p>
-      <code>.\scripts\start.ps1</code>
+      <code>powershell -ExecutionPolicy Bypass -File .\scripts\start.ps1</code>
       <button className="secondary" onClick={() => store.connect()}>
         Connect again
       </button>
